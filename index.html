@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>宅配ノート</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="宅配ノート">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 毎日使う道具。静かで読みやすく、数字がまっすぐ届く
+   IDEA: 配達員の手帳。月のカレンダーに売上が書き込まれていく
+   PICTURE: カレンダーそのもの。下に平均・合計・目標までの残り
+   COLOUR and TYPE: 白地、コバルトブルー、グレー。土=水色 日=薄い赤 祝=濃い赤 今日=濃い黄色 / M PLUS 1p
+   LAYOUT: iPhone SE幅の1カラム。下から出るシートで入力・詳細・設定 */
+:root{color-scheme:light;--bg:#fff;--ink:#1d2430;--sub:#6b7480;--line:#e4e8ee;--co:#0047ab;--coL:#e8effa;--sat:#e3f4fd;--sun:#fdeaea;--hol:#f4b7b7;--holInk:#b3261e;--today:#e0a800;--red:#d32f2f}
+*{box-sizing:border-box;min-width:0}
+button,label,input,select{touch-action:manipulation}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "M PLUS 1p","Hiragino Sans",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.app{max-width:480px;margin:0 auto;padding:env(safe-area-inset-top) 10px 120px}
+header{position:relative;padding:16px 56px 6px;text-align:center}
+header h1{font-size:32px;margin:0;color:var(--co);font-weight:800;letter-spacing:.06em}
+header .ib{position:absolute;right:0;top:50%;transform:translateY(-35%);color:var(--co);font-size:22px}
+.ib{min-width:44px;min-height:44px;border:0;background:transparent;font:inherit;font-size:15px;color:var(--sub);cursor:pointer;border-radius:10px}
+.month{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 0 6px}
+.month b{font-size:22px;min-width:7em;text-align:center}
+.month .ib{min-width:64px;min-height:52px;font-size:20px;color:var(--co);background:var(--coL);border-radius:14px}
+.month .ib:active{background:#cfdcf3}
+.cal{touch-action:pan-y}
+.setup{margin:12px 0 0;padding:10px 12px;border:1.5px solid var(--red);border-radius:12px;color:var(--red);font-size:14px;font-weight:700;display:flex;gap:8px;align-items:center;justify-content:space-between}
+.setup button{border:0;background:var(--red);color:#fff;font:inherit;font-size:14px;border-radius:20px;padding:8px 14px;cursor:pointer;white-space:nowrap}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.wd{text-align:center;font-size:12px;color:var(--sub);padding:2px 0}
+.wd.s{color:#2f7fb8}.wd.u{color:var(--holInk)}
+.d{position:relative;min-height:66px;border:1px solid var(--line);border-radius:8px;padding:3px 3px 2px;background:#fff;font:inherit;color:inherit;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:1px;overflow:hidden}
+.d.sat{background:var(--sat)}.d.sun,.d.hol{background:var(--sun)}
+.d.hol .n,.d.sun .n{color:var(--holInk)}
+.d.out{opacity:.35}
+.d.today{border:5px double var(--today);padding:0}
+.n{font-size:13px;font-weight:700;line-height:1.1}
+.y{font-size:11px;font-weight:800;color:var(--co);white-space:nowrap;letter-spacing:-.02em}
+.m{font-size:10px;line-height:1.2;color:var(--ink);background:#fff8d6;border-radius:3px;padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.off{font-size:10px;color:var(--sub);font-weight:700}
+.dot{position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:#f39c12}
+.sum{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:10px;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:14px}
+.sum h3{margin:0 0 4px;font-size:12px;color:var(--sub);font-weight:700}
+.avg div{display:flex;justify-content:space-between;font-size:14px;padding:2px 0}
+.avg b{font-size:18px}
+.tot{border-left:1px solid var(--line);padding-left:10px}
+.big{font-size:clamp(24px,7vw,30px);font-weight:800;color:var(--co);line-height:1.1;white-space:nowrap}
+.rest{margin-top:6px;font-size:14px;font-weight:700}
+.rest.ok{color:#1b8a4b}
+.quota{margin-top:4px;font-size:13px;color:var(--sub)}.quota b{color:var(--ink);font-size:15px}
+.hint{font-size:12px;color:var(--sub);margin:8px 2px 0}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));display:flex;gap:8px;width:min(460px,calc(100% - 20px))}
+.fab button{flex:1;min-height:52px;border:0;border-radius:26px;font:inherit;font-weight:800;font-size:16px;cursor:pointer;box-shadow:0 4px 14px rgba(0,40,100,.18)}
+.p{background:var(--co);color:#fff}.s2{background:#fff;color:var(--co);border:2px solid var(--co)!important}
+/* sheet */
+.ov{position:fixed;inset:0;background:rgba(10,20,40,.4);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.ov.on{display:flex}
+.sh{background:#fff;width:100%;max-width:480px;max-height:92vh;overflow-y:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+.sh h2{font-size:19px;margin:0 0 4px;display:flex;justify-content:space-between;align-items:center}
+.sh h4{font-size:14px;margin:16px 0 6px;color:var(--co)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.row label{font-size:15px}
+label.row{cursor:pointer;min-height:52px}
+label.row:active{background:#f4f7fb}
+.row input[type=number],.row input[type=text],.row input[type=time],.row select{width:8.5em;font:inherit;font-size:16px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;text-align:right;background:#fff;color:inherit}
+textarea,.full{width:100%;font:inherit;font-size:16px;padding:10px;border:1.5px solid var(--line);border-radius:10px;min-height:70px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--co);outline-offset:2px}
+.tg{position:relative;width:52px;height:32px;flex:none}
+.tg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.tg span{position:absolute;inset:0;border-radius:16px;background:#cfd6df;transition:.12s;pointer-events:none}
+.tg span::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:.12s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.tg input:checked+span{background:var(--co)}.tg input:checked+span::after{left:23px}
+.calc{margin-top:10px;padding:12px;background:var(--coL);border-radius:12px;display:flex;justify-content:space-between;align-items:baseline}
+.calc b{font-size:24px;color:var(--co)}
+.btn{width:100%;min-height:50px;margin-top:12px;border:0;border-radius:25px;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
+.ph{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ph label,.ph img{aspect-ratio:1;border-radius:10px;width:100%;object-fit:cover}
+.ph label{border:1.5px dashed #b9c3d0;display:grid;place-items:center;color:var(--sub);font-size:13px;cursor:pointer}
+.ph input{display:none}
+.live{display:grid;gap:8px}
+.lv{border:1px solid var(--line);border-radius:12px;padding:10px}
+.lv b{font-size:15px}
+.lv .r{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px;font-size:14px}
+.lv .r span{min-width:4.2em}
+.lv button{min-width:52px;min-height:40px;border:1.5px solid var(--co);background:#fff;color:var(--co);border-radius:10px;font:inherit;font-weight:700;cursor:pointer}
+.warn{font-size:13px;color:var(--red);font-weight:700;margin:8px 0 0}
+.card{margin:10px auto 0;width:100%;max-width:320px;aspect-ratio:4/5;border-radius:18px;background:linear-gradient(160deg,#0047ab,#2a74d6);color:#fff;padding:20px;display:flex;flex-direction:column;justify-content:space-between}
+.card .t{font-size:14px;opacity:.85}.card .v{font-size:34px;font-weight:800;line-height:1.15}.card .k{font-size:15px}.card .a{font-size:12px;opacity:.75;text-align:right}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1d2430;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:20;display:none;max-width:90%}
+.x{min-width:44px;min-height:44px;border:0;background:transparent;font-size:22px;color:var(--sub);cursor:pointer}
+.note{font-size:12px;color:var(--sub);text-align:center;margin-top:14px}
+@media (prefers-reduced-motion:no-preference){.sh{animation:up .22s ease}@keyframes up{from{transform:translateY(30px);opacity:.4}}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><h1>宅配ノート</h1><button class="ib" id="openSet" aria-label="設定">⚙</button></header>
+<div class="month"><button class="ib" id="prev" aria-label="前の月">◀</button><b id="ym"></b><button class="ib" id="next" aria-label="次の月">▶</button></div>
+<div class="cal" id="cal"></div>
+<section class="sum">
+<div class="avg"><h3 id="avgH">1日あたり平均</h3><div><span>宅配</span><b id="aT">0</b></div><div><span>メール便</span><b id="aM">0</b></div><div style="font-size:12px;color:var(--sub)"><span>稼働</span><span id="wd">0日</span></div></div>
+<div class="tot"><h3 id="totH">今月の売上</h3><div class="big" id="tot">0円</div><div class="rest" id="rest"></div><div class="quota" id="quota"></div></div>
+</section>
+<div id="setupBar"></div>
+<p class="hint">日付をタップすると記録・メモ・休みの設定ができます。</p>
+<p class="note">記録はこのiPhoneの中にだけ保存されます。通知・音声・SNS投稿は準備中です。</p>
+</div>
+<div class="fab"><button class="s2" id="openLive">配達中メモ</button><button class="p" id="openToday">今日を記録</button></div>
+<div class="ov" id="ov"><div class="sh" id="sh"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const yen=n=>Math.round(n).toLocaleString('ja-JP')+'円';
+const man=n=>n>=10000?(n/10000).toFixed(n>=100000?1:2).replace(/\.?0+$/,'')+'万':Math.round(n).toLocaleString('ja-JP');
+const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const WK=['日','月','火','水','木','金','土'];
+const HOL={'2026-09-21':'敬老の日','2026-09-22':'国民の休日','2026-09-23':'秋分の日','2026-10-12':'スポーツの日','2026-11-03':'文化の日','2026-11-23':'勤労感謝の日','2027-01-01':'元日','2027-01-11':'成人の日','2027-02-11':'建国記念の日','2027-02-23':'天皇誕生日'};
+const today=new Date();today.setHours(0,0,0,0);const TK=key(today);
+let S,D;
+try{S=JSON.parse(localStorage.getItem('tn_s'));D=JSON.parse(localStorage.getItem('tn_d'))}catch(e){}
+if(!S){S={unit:{t:150,m:40},opt:{gas:true,dist:false,back:false,exp:false},close:0,goal:300000,notify:'21:00',setup:false}}
+if(!D){D={}}
+const save=()=>{try{localStorage.setItem('tn_s',JSON.stringify(S));localStorage.setItem('tn_d',JSON.stringify(D))}catch(e){}};
+const sales=r=>r&&r.done?(r.t||0)*S.unit.t+(r.m||0)*S.unit.m:0;
+let view=new Date(today.getFullYear(),today.getMonth(),1);
+
+function period(){const c=S.close,y=today.getFullYear(),m=today.getMonth();let s,e;
+ if(!c){s=new Date(y,m,1);e=new Date(y,m+1,0)}
+ else if(today.getDate()<=c){s=new Date(y,m-1,c+1);e=new Date(y,m,c)}else{s=new Date(y,m,c+1);e=new Date(y,m+1,c)}
+ return{s,e}}
+
+function renderCal(){
+ const y=view.getFullYear(),m=view.getMonth();$('ym').textContent=y+'年'+(m+1)+'月';
+ let h=WK.map((w,i)=>`<div class="wd ${i==6?'s':i==0?'u':''}">${w}</div>`).join('');
+ const first=new Date(y,m,1).getDay(),last=new Date(y,m+1,0).getDate();
+ for(let i=0;i<first;i++)h+='<div></div>';
+ for(let i=1;i<=last;i++){const d=new Date(y,m,i),k=key(d),r=D[k]||{},w=d.getDay();
+  const cls=['d',HOL[k]?'hol':w==0?'sun':w==6?'sat':'',k==TK?'today':''].join(' ');
+  const memo=r.memo&&!(r.off&&r.memo=='休み')?`<span class="m">${esc(r.memo)}</span>`:'';
+  h+=`<button class="${cls}" data-k="${k}" aria-label="${m+1}月${i}日${HOL[k]?' '+HOL[k]:''}"><span class="n">${i}</span>${r.done?`<span class="y">${man(sales(r))}</span>`:''}${r.off?'<span class="off">休み</span>':''}${memo}${r.photos&&r.photos.length?'<i class="dot"></i>':''}</button>`}
+ $('cal').innerHTML=h;
+}
+function renderSum(){
+ const{s,e}=period();let n=0,t=0,mm=0,y=0,left=0;
+ for(let d=new Date(s);d<=e;d.setDate(d.getDate()+1)){const k=key(d),r=D[k]||{};
+  if(d<=today&&r.done){n++;t+=r.t||0;mm+=r.m||0;y+=sales(r)}
+  if(!r.off&&(d>today||(k==TK&&!r.done)))left++}
+ $('aT').textContent=n?Math.round(t/n)+'個':'—';$('aM').textContent=n?Math.round(mm/n)+'個':'—';$('wd').textContent=n+'日';
+ $('totH').textContent=S.close?`今期の売上（${s.getMonth()+1}/${s.getDate()}〜${e.getMonth()+1}/${e.getDate()}）`:'今月の売上';
+ $('tot').textContent=yen(y);
+ if(!S.goal){$('rest').textContent='目標は未設定です';$('rest').className='rest';$('quota').textContent='';return}
+ const r=S.goal-y;
+ if(r<=0){$('rest').textContent='目標達成！ 🎉';$('rest').className='rest ok';$('quota').textContent=''}
+ else{$('rest').textContent='目標まであと '+yen(r);$('rest').className='rest';$('quota').innerHTML=left?`残り${left}日稼働 → 1日あたり <b>${esc(yen(Math.ceil(r/left)))}</b>`:'残りの稼働日がありません'}
+}
+function setupBar(){$('setupBar').innerHTML=S.setup?'':'<div class="setup">次の設定ができます。あとからも変更できます<button id="goSet">設定する</button></div>';const b=$('goSet');if(b)b.onclick=openSetup}
+function render(){renderCal();renderSum();setupBar()}
+
+const ov=$('ov'),sh=$('sh');
+const open=h=>{sh.innerHTML=h;ov.classList.add('on');sh.scrollTop=0};
+const close=()=>{ov.classList.remove('on');render()};
+ov.addEventListener('click',e=>{if(e.target==ov||e.target.closest('.x'))close()});
+const toast=t=>{const el=$('toast');el.textContent=t;el.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>el.style.display='none',2400)};
+const trow=(id,t,on)=>`<label class="row"><span>${t}</span>${tg(id,on)}</label>`;
+const tg=(id,on)=>`<span class="tg"><input type="checkbox" id="${id}" ${on?'checked':''}><span></span></span>`;
+const num=(id,v,ph)=>`<input type="number" inputmode="numeric" min="0" id="${id}" value="${v??''}" placeholder="${ph||0}">`;
+
+function openSetup(){
+ const closeOpts='<option value="0">末日</option>'+Array.from({length:28},(_,i)=>`<option value="${i+1}">${i+1}日</option>`).join('');
+ open(`<h2>設定<button class="x" aria-label="閉じる">×</button></h2><p class="warn" style="font-weight:400">あとからいつでも変更できます</p>
+ <h4>1. 単価</h4><div class="row"><label for="uT">宅配 1個</label>${num('uT',S.unit.t)}</div><div class="row"><label for="uM">メール便 1個</label>${num('uM',S.unit.m)}</div>
+ <h4>2. 記録する項目</h4>${trow('oG','ガソリン代',S.opt.gas)}${trow('oD','走行距離',S.opt.dist)}${trow('oB','持ち戻り個数',S.opt.back)}${trow('oE','その日の経費',S.opt.exp)}
+ <h4>3. 締め日</h4><div class="row"><label for="cl">毎月の締め日</label><select id="cl">${closeOpts}</select></div>
+ <h4>4. 目標金額</h4><div class="row"><label for="gl">1か月の目標（円）</label><input type="text" inputmode="numeric" id="gl" value="${S.goal?S.goal.toLocaleString('ja-JP'):''}" placeholder="あとで決める"></div>
+ <h4>5. 通知の時間</h4><div class="row"><label for="nt">記録のお知らせ</label><input type="time" id="nt" value="${S.notify}"></div>
+ <p class="hint">例：「今日もお疲れさまでした。配達はどうでしたか？」と届きます（試作品では通知は出ません）</p>
+ <button class="btn p" id="svSet">保存する</button>`);
+ $('cl').value=S.close;
+ const gl=$('gl');gl.addEventListener('input',()=>{const d=gl.value.replace(/[^0-9０-９]/g,'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).slice(0,9);gl.value=d?(+d).toLocaleString('ja-JP'):''});
+ $('svSet').onclick=()=>{S.unit.t=+$('uT').value||0;S.unit.m=+$('uM').value||0;S.opt={gas:$('oG').checked,dist:$('oD').checked,back:$('oB').checked,exp:$('oE').checked};S.close=+$('cl').value;S.goal=+$('gl').value.replace(/,/g,'')||0;S.notify=$('nt').value;S.setup=true;save();close();toast('設定を保存しました')};
+}
+
+function openDay(k,prefill){
+ const d=new Date(k+'T00:00'),r=Object.assign({},D[k]||{});if(prefill){r.t=prefill.t;r.m=prefill.m}
+ const future=d>today,label=`${d.getMonth()+1}月${d.getDate()}日（${WK[d.getDay()]}）${HOL[k]?' '+HOL[k]:''}`;
+ let h=`<h2>${label}<button class="x" aria-label="閉じる">×</button></h2>`;
+ h+=`${trow('fOff','休みにする',r.off)}
+ <h4>カレンダーに表示するメモ</h4><input class="full" style="min-height:0" id="fMemo" maxlength="40" value="${esc(r.memo&&r.memo!='休み'?r.memo:'')}" placeholder="例：午前だけ、車検">
+ <p class="hint">最初の数文字がカレンダーに出ます。長いメモはここで全文が見られます。</p>`;
+ if(!future){
+  h+=`<h4>今日の記録</h4><div class="row"><label for="fT">宅配</label>${num('fT',r.t)}</div><div class="row"><label for="fM">メール便</label>${num('fM',r.m)}</div>`;
+  if(S.opt.gas)h+=`<div class="row"><label for="fG">ガソリン代</label>${num('fG',r.gas)}</div>`;
+  if(S.opt.dist)h+=`<div class="row"><label for="fD">走行距離 km</label>${num('fD',r.dist)}</div>`;
+  if(S.opt.back)h+=`<div class="row"><label for="fB">持ち戻り</label>${num('fB',r.back)}</div>`;
+  if(S.opt.exp)h+=`<div class="row"><label for="fE">その他の経費</label>${num('fE',r.exp)}</div>`;
+  h+=`<div class="calc"><span>売上（自動計算）</span><b id="fS">0円</b></div><p class="hint" id="fNet"></p>
+  <h4>写真（1日3枚まで）</h4><div class="ph" id="ph"></div>
+  <h4>今日の反省・メモ</h4><textarea id="fNote" placeholder="例：〇〇町は14時台が渋滞しやすい">${esc(r.note||'')}</textarea>
+  <button class="btn p" id="fOk">${r.done?'記録を更新する':'確定する'}</button>${r.done?'<button class="btn s2" id="fShare">SNSでシェア</button>':''}`;
+ }else h+=`<button class="btn p" id="fOk">保存する</button>`;
+ open(h);
+ let photos=(r.photos||[]).slice();
+ const drawPh=()=>{const p=$('ph');if(!p)return;p.innerHTML=photos.map((s,i)=>`<img src="${s}" alt="写真${i+1}" data-i="${i}">`).join('')+(photos.length<3?'<label>＋ 追加<input type="file" accept="image/*" id="phIn"></label>':'');
+  const inp=$('phIn');if(inp)inp.onchange=()=>{const f=inp.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),z=Math.min(1,480/Math.max(im.width,im.height));c.width=im.width*z;c.height=im.height*z;c.getContext('2d').drawImage(im,0,0,c.width,c.height);photos.push(c.toDataURL('image/jpeg',.7));drawPh()};im.src=fr.result};fr.readAsDataURL(f)}};
+ drawPh();
+ const calc=()=>{if(!$('fT'))return;const s=(+$('fT').value||0)*S.unit.t+(+$('fM').value||0)*S.unit.m;$('fS').textContent=yen(s);
+  const cost=(S.opt.gas?+($('fG')?.value)||0:0)+(S.opt.exp?+($('fE')?.value)||0:0);$('fNet').textContent=cost?'経費を引いた手取り目安：'+yen(s-cost):''};
+ sh.oninput=calc;calc();
+ $('fOk').onclick=()=>{const o=D[k]||{};o.off=$('fOff').checked;const mm=$('fMemo').value.trim();o.memo=mm||(o.off?'休み':'');
+  if(!future){const t=+$('fT').value||0,m=+$('fM').value||0;if(t+m>0){o.t=t;o.m=m;o.done=true}
+   for(const[f,id]of[['gas','fG'],['dist','fD'],['back','fB'],['exp','fE']])if($(id))o[f]=+$(id).value||0;
+   o.note=$('fNote').value;o.photos=photos;if(prefill)delete live[k]}
+  D[k]=o;save();close();
+  if(!future&&o.done){const ws=['今日もお疲れさまでした！','おつかれさまです。よく走りました！','今日の分、しっかり記録できました'];toast(ws[new Date().getDate()%3]+' 売上 '+yen(sales(o)))}else toast('保存しました')};
+ const sb=$('fShare');if(sb)sb.onclick=()=>openShare(k);
+}
+
+function openShare(k){
+ const r=D[k],d=new Date(k+'T00:00');let hide=false;
+ const draw=()=>{$('cardBox').innerHTML=`<div class="card"><div class="t">${d.getMonth()+1}月${d.getDate()}日の配達</div><div><div class="k">宅配 ${r.t}個 ／ メール便 ${r.m}個</div><div class="v">${hide?'今日もやりきった！':esc(yen(sales(r)))}</div></div><div class="a">宅配ノート</div></div>`;
+  $('shW').textContent=hide?'個数だけが表示されています':'⚠ 金額が表示されています';$('shH').textContent=hide?'金額を表示する':'金額を隠す'};
+ open(`<h2>シェアの確認<button class="x" aria-label="閉じる">×</button></h2><div id="cardBox"></div><p class="warn" id="shW"></p><button class="btn s2" id="shH"></button><button class="btn p" id="shGo">この内容で投稿する</button>`);
+ draw();$('shH').onclick=()=>{hide=!hide;draw()};$('shGo').onclick=()=>{close();toast('試作品のため、実際には投稿されません')};
+}
+
+const live={};
+function openLive(){
+ const L=live[TK]||(live[TK]={'朝':{t:0,m:0},'昼':{t:0,m:0},'夕方':{t:0,m:0}});
+ const draw=()=>{let T=0,M=0;for(const p in L){T+=L[p].t;M+=L[p].m}
+  $('lvB').innerHTML=Object.keys(L).map(p=>`<div class="lv"><b>${p}</b>${[['t','宅配'],['m','メール便']].map(([f,n])=>`<div class="r"><span>${n} <b>${L[p][f]}</b></span><span style="display:flex;gap:6px"><button data-p="${p}" data-f="${f}" data-v="-1">−1</button><button data-p="${p}" data-f="${f}" data-v="1">+1</button><button data-p="${p}" data-f="${f}" data-v="5">+5</button></span></div>`).join('')}</div>`).join('');
+  $('lvT').textContent=`宅配 ${T}個・メール便 ${M}個 ＝ ${yen(T*S.unit.t+M*S.unit.m)}`;return{T,M}};
+ open(`<h2>配達中メモ<button class="x" aria-label="閉じる">×</button></h2><p class="warn">運転中は操作しないでください。停車中にご利用ください。</p><div class="calc"><span>今の時点</span><b id="lvT" style="font-size:16px"></b></div><div class="live" id="lvB" style="margin-top:10px"></div><button class="btn p" id="lvGo">帰ったら：記録画面へ</button>`);
+ draw();
+ $('lvB').onclick=e=>{const b=e.target.closest('button');if(!b)return;const o=L[b.dataset.p];o[b.dataset.f]=Math.max(0,o[b.dataset.f]+ +b.dataset.v);draw()};
+ $('lvGo').onclick=()=>{const{T,M}=draw();openDay(TK,{t:T,m:M})};
+}
+
+$('cal').addEventListener('click',e=>{if(swiped){swiped=false;return}const b=e.target.closest('.d');if(b)openDay(b.dataset.k)});
+const mv=n=>{view.setMonth(view.getMonth()+n);renderCal()};
+$('prev').addEventListener('pointerdown',e=>{e.preventDefault();mv(-1)});$('next').addEventListener('pointerdown',e=>{e.preventDefault();mv(1)});
+$('prev').addEventListener('click',e=>{if(!e.detail)mv(-1)});$('next').addEventListener('click',e=>{if(!e.detail)mv(1)});
+let sx=null,sy=0,swiped=false;const cal=$('cal');
+cal.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;swiped=false});
+cal.addEventListener('pointerup',e=>{if(sx==null)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){swiped=true;mv(dx<0?1:-1)}sx=null});
+$('openSet').onclick=openSetup;$('openToday').onclick=()=>openDay(TK);$('openLive').onclick=openLive;
+render();
+}
+</script>
+</body>
+</html>
