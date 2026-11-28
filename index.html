@@ -54,6 +54,18 @@ header .ib{position:absolute;right:0;top:50%;transform:translateY(-35%);color:va
 .sum h3{margin:0 0 4px;font-size:12px;color:var(--sub);font-weight:700}
 .avg div{display:flex;justify-content:space-between;font-size:14px;padding:2px 0}
 .avg b{font-size:18px}
+.avg{cursor:pointer;border-radius:10px;margin:-6px;padding:6px}
+.avg:active{background:var(--coL)}
+.more{color:var(--co);font-weight:700;white-space:nowrap}
+.tb{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+.tb th{font-size:12px;color:var(--sub);font-weight:700;text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}
+.tb th:first-child,.tb td:first-child{text-align:left}
+.tb td{text-align:right;padding:8px 4px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tb tr.tt td{font-weight:800;color:var(--co);border-bottom:0}
+.kp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.kp div{background:var(--coL);border-radius:12px;padding:10px 12px}
+.kp span{font-size:12px;color:var(--sub);display:block}
+.kp b{font-size:26px;color:var(--co);line-height:1.2}
 .tot{border-left:1px solid var(--line);padding-left:10px}
 .big{font-size:clamp(24px,7vw,30px);font-weight:800;color:var(--co);line-height:1.1;white-space:nowrap}
 .rest{margin-top:6px;font-size:14px;font-weight:700}
@@ -109,7 +121,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 <div class="month"><button class="ib" id="prev" aria-label="前の月">◀</button><b id="ym"></b><button class="ib" id="next" aria-label="次の月">▶</button></div>
 <div class="cal" id="cal"></div>
 <section class="sum">
-<div class="avg"><h3 id="avgH">1日あたり平均</h3><div><span>宅配</span><b id="aT">0</b></div><div><span>メール便</span><b id="aM">0</b></div><div style="font-size:12px;color:var(--sub)"><span>稼働</span><span id="wd">0日</span></div></div>
+<div class="avg" id="avgBox" role="button" tabindex="0" aria-label="個数の合計を見る"><h3 id="avgH">1日あたり平均 <span class="more">合計を見る ›</span></h3><div><span>宅配</span><b id="aT">0</b></div><div><span>メール便</span><b id="aM">0</b></div><div style="font-size:12px;color:var(--sub)"><span>稼働</span><span id="wd">0日</span></div></div>
 <div class="tot"><h3 id="totH">今月の売上</h3><div class="big" id="tot">0円</div><div class="rest" id="rest"></div><div class="quota" id="quota"></div></div>
 </section>
 <div id="setupBar"></div>
@@ -301,6 +313,21 @@ $('prev').addEventListener('click',e=>{if(!e.detail)mv(-1)});$('next').addEventL
 let sx=null,sy=0,swiped=false;const cal=$('cal');
 cal.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;swiped=false});
 cal.addEventListener('pointerup',e=>{if(sx==null)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){swiped=true;mv(dx<0?1:-1)}sx=null});
+function openCounts(){
+ const{s,e}=period();const end=e<today?e:today;let T=0,M=0,Y=0,n=0;const wk=[];let cur=null;
+ for(let d=new Date(s);d<=end;d.setDate(d.getDate()+1)){const r=D[key(d)]||{};
+  if(!cur||d.getDay()==1){cur={a:new Date(d),b:new Date(d),t:0,m:0,y:0,n:0};wk.push(cur)}cur.b=new Date(d);
+  if(r.done){cur.t+=r.t||0;cur.m+=r.m||0;cur.y+=sales(r);cur.n++;T+=r.t||0;M+=r.m||0;Y+=sales(r);n++}}
+ let AT=0,AM=0,AN=0;for(const k in D){const r=D[k];if(r.done){AT+=r.t||0;AM+=r.m||0;AN++}}
+ const md=d=>(d.getMonth()+1)+'/'+d.getDate();
+ open(`<h2>個数の合計<button class="x" aria-label="閉じる">×</button></h2><p class="hint" style="margin-top:0">${md(s)}〜${md(end)}（今日まで）・稼働${n}日</p>
+ <div class="kp"><div><span>宅配 合計</span><b>${T.toLocaleString('ja-JP')}</b>個<span>1日平均 ${n?(T/n).toFixed(1):'—'}個</span></div><div><span>メール便 合計</span><b>${M.toLocaleString('ja-JP')}</b>個<span>1日平均 ${n?(M/n).toFixed(1):'—'}個</span></div></div>
+ <h4>週ごと</h4><table class="tb"><thead><tr><th>週</th><th>宅配</th><th>メール便</th><th>売上</th></tr></thead><tbody>
+ ${wk.map((w,i)=>`<tr><td>${i+1}週目 <span style="color:var(--sub);font-size:12px">${md(w.a)}${+w.a==+w.b?'':'〜'+md(w.b)}</span></td><td>${w.t}</td><td>${w.m}</td><td>${esc(yen(w.y))}</td></tr>`).join('')}
+ <tr class="tt"><td>合計</td><td>${T}</td><td>${M}</td><td>${esc(yen(Y))}</td></tr></tbody></table>
+ <h4>これまでの全記録</h4><div class="row"><span>宅配</span><b>${AT.toLocaleString('ja-JP')}個</b></div><div class="row"><span>メール便</span><b>${AM.toLocaleString('ja-JP')}個</b></div><div class="row"><span>記録した日数</span><b>${AN}日</b></div>`);
+}
+$('avgBox').onclick=openCounts;$('avgBox').onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();openCounts()}};
 $('openSet').onclick=openSetup;$('openToday').onclick=()=>openDay(TK);$('openLive').onclick=openLive;
 render();
 }
