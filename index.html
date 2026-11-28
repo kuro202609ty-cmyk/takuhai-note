@@ -43,6 +43,7 @@ header .ib{position:absolute;right:0;top:50%;transform:translateY(-35%);color:va
 .d.sat{background:var(--sat)}.d.sun,.d.hol{background:var(--sun)}
 .d.hol .n,.d.sun .n{color:var(--holInk)}
 .d.out{opacity:.35}
+.d.offd{border:5px double var(--co);padding:0}
 .d.today{border:5px double var(--today);padding:0}
 .n{font-size:13px;font-weight:700;line-height:1.1}
 .y{font-size:11px;font-weight:800;color:var(--co);white-space:nowrap;letter-spacing:-.02em}
@@ -148,7 +149,7 @@ function renderCal(){
  const first=new Date(y,m,1).getDay(),last=new Date(y,m+1,0).getDate();
  for(let i=0;i<first;i++)h+='<div></div>';
  for(let i=1;i<=last;i++){const d=new Date(y,m,i),k=key(d),r=D[k]||{},w=d.getDay();
-  const cls=['d',HOL[k]?'hol':w==0?'sun':w==6?'sat':'',k==TK?'today':''].join(' ');
+  const cls=['d',HOL[k]?'hol':w==0?'sun':w==6?'sat':'',r.off?'offd':'',k==TK?'today':''].join(' ');
   const memo=r.memo&&!(r.off&&r.memo=='休み')?`<span class="m">${esc(r.memo)}</span>`:'';
   h+=`<button class="${cls}" data-k="${k}" aria-label="${m+1}月${i}日${HOL[k]?' '+HOL[k]:''}"><span class="n">${i}</span>${r.done?`<span class="y">${man(sales(r))}</span>`:''}${r.off?'<span class="off">休み</span>':''}${memo}${r.photos&&r.photos.length?'<i class="dot"></i>':''}</button>`}
  $('cal').innerHTML=h;
