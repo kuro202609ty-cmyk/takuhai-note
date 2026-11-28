@@ -115,6 +115,9 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .cf.on{display:flex}
 .cfb{background:#fff;border-radius:18px;padding:20px 18px 12px;width:min(340px,100%);text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 .cfb p{margin:0 0 4px;font-size:16px;line-height:1.6}.cfb .btn{margin-top:10px}
+.fail{position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:40;background:#fff;border:2px solid var(--red);color:var(--ink);border-radius:14px;padding:12px 44px 12px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.fail b{display:block;color:var(--red);font-size:15px}
+.fail .x{position:absolute;right:2px;top:2px}
 .warn{font-size:13px;color:var(--red);font-weight:700;margin:8px 0 0}
 .card{margin:10px auto 0;width:100%;max-width:320px;aspect-ratio:4/5;border-radius:18px;background:linear-gradient(160deg,#0047ab,#2a74d6);color:#fff;padding:20px;display:flex;flex-direction:column;justify-content:space-between}
 .card .t{font-size:14px;opacity:.85}.card .v{font-size:34px;font-weight:800;line-height:1.15}.card .k{font-size:15px}.card .a{font-size:12px;opacity:.75;text-align:right}
@@ -155,7 +158,16 @@ let S,D;
 try{S=JSON.parse(localStorage.getItem('tn_s'));D=JSON.parse(localStorage.getItem('tn_d'))}catch(e){}
 if(!S){S={unit:{t:150,m:40},opt:{gas:true,dist:false,back:false,exp:false},close:0,goal:300000,notify:'21:00',setup:false}}
 if(!D){D={}}
-const save=()=>{try{localStorage.setItem('tn_s',JSON.stringify(S));localStorage.setItem('tn_d',JSON.stringify(D))}catch(e){}};
+const save=()=>{try{localStorage.setItem('tn_s',JSON.stringify(S));localStorage.setItem('tn_d',JSON.stringify(D));return true}catch(e){failWarn();return false}};
+function failWarn(){let b=document.getElementById('fail');if(!b){b=document.createElement('div');b.id='fail';b.className='fail';b.setAttribute('role','alert');b.innerHTML='<b>保存できませんでした</b>iPhoneの空き容量が足りないかもしれません。⚙設定から「バックアップを作る」で記録を残してください。<button class="x" aria-label="閉じる">×</button>';b.querySelector('.x').onclick=()=>b.remove();document.body.appendChild(b)}}
+const idb=(()=>{let p;const db=()=>p||(p=new Promise((ok,ng)=>{try{const r=indexedDB.open('takuhai-note',1);r.onupgradeneeded=()=>r.result.createObjectStore('photos');r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error)}catch(e){ng(e)}}));
+ const tx=(mode,fn)=>db().then(d=>new Promise((ok,ng)=>{const t=d.transaction('photos',mode),q=fn(t.objectStore('photos'));t.oncomplete=()=>ok(q.result);t.onerror=()=>ng(t.error);t.onabort=()=>ng(t.error)}));
+ return{get:k=>tx('readonly',st=>st.get(k)),
+  put:(k,v)=>tx('readwrite',st=>v&&v.length?st.put(v,k):st.delete(k)),
+  clear:()=>tx('readwrite',st=>st.clear()),
+  dump:()=>tx('readonly',st=>{const a=st.getAllKeys(),b=st.getAll();return{get result(){const o={};a.result.forEach((k,i)=>o[k]=b.result[i]);return o}}})}})();
+for(const k in D){const r=D[k];if(Array.isArray(r.photos)){const ph=r.photos;if(!ph.length){delete r.photos;continue}
+ idb.put(k,ph).then(()=>{r.pc=ph.length;delete r.photos;save()}).catch(()=>{})}}
 const sales=r=>r&&r.done?(r.t||0)*S.unit.t+(r.m||0)*S.unit.m:0;
 let view=new Date(today.getFullYear(),today.getMonth(),1);
 
@@ -172,7 +184,7 @@ function renderCal(){
  for(let i=1;i<=last;i++){const d=new Date(y,m,i),k=key(d),r=D[k]||{},w=d.getDay();
   const cls=['d',HOL[k]?'hol':w==0?'sun':w==6?'sat':'',r.off?'offd':'',k==TK?'today':''].join(' ');
   const memo=r.memo&&!(r.off&&r.memo=='休み')?`<span class="m">${esc(r.memo)}</span>`:'';
-  h+=`<button class="${cls}" data-k="${k}" aria-label="${m+1}月${i}日${HOL[k]?' '+HOL[k]:''}"><span class="n">${i}</span>${r.done?`<span class="y">${man(sales(r))}</span>`:''}${r.off?'<span class="off">休み</span>':''}${memo}${r.photos&&r.photos.length?'<i class="dot"></i>':''}</button>`}
+  h+=`<button class="${cls}" data-k="${k}" aria-label="${m+1}月${i}日${HOL[k]?' '+HOL[k]:''}"><span class="n">${i}</span>${r.done?`<span class="y">${man(sales(r))}</span>`:''}${r.off?'<span class="off">休み</span>':''}${memo}${r.pc||(r.photos&&r.photos.length)?'<i class="dot"></i>':''}</button>`}
  $('cal').innerHTML=h;
 }
 function renderSum(){
@@ -192,11 +204,11 @@ function setupBar(){$('setupBar').innerHTML=S.setup?'':'<div class="setup">次�
 function render(){renderCal();renderSum();setupBar()}
 
 const ov=$('ov'),sh=$('sh');
-const snap=()=>[...sh.querySelectorAll('input:not([type=file]),select,textarea')].map(e=>e.type=='checkbox'?e.checked:e.value).join('\u0001')+'|'+sh.querySelectorAll('.ph img').length;
+const snap=()=>[...sh.querySelectorAll('input:not([type=file]),select,textarea')].map(e=>e.type=='checkbox'?e.checked:e.value).join('\u0001');
 let snap0='';
-const open=h=>{sh.innerHTML=h;sh.style.transform='';ov.style.background='';ov.classList.add('on');sh.scrollTop=0;setTimeout(()=>{snap0=snap()},0)};
+const open=h=>{sh._ph=false;sh.innerHTML=h;sh.style.transform='';ov.style.background='';ov.classList.add('on');sh.scrollTop=0;setTimeout(()=>{snap0=snap()},0)};
 const saveBtn=()=>sh.querySelector('#fOk,#svSet');
-const dirty=()=>!!saveBtn()&&snap()!==snap0;
+const dirty=()=>!!saveBtn()&&(snap()!==snap0||sh._ph);
 const cf=document.createElement('div');cf.className='cf';cf.innerHTML='<div class="cfb" role="alertdialog" aria-labelledby="cfT"><p id="cfT"><b>まだ保存されていません</b><br>閉じますか？</p><button class="btn p" id="cfSave">保存して閉じる</button><button class="btn s2" id="cfDrop">保存せずに閉じる</button><button class="btn" id="cfBack" style="background:transparent;color:var(--sub)">戻って続ける</button></div>';document.body.appendChild(cf);
 const askClose=()=>{if(!dirty()){close();return}cf.classList.add('on');$('cfSave').focus()};
 $('cfSave').onclick=()=>{cf.classList.remove('on');saveBtn().click()};
@@ -231,11 +243,17 @@ function openSetup(){
  <p class="hint">例：「今日もお疲れさまでした。配達はどうでしたか？」と届きます（試作品では通知は出ません）</p>
  <button class="btn p" id="svSet">保存する</button>
  <h4>Excelの記録を取り込む</h4><p class="hint">「週間売上管理表」のExcelファイルを選ぶと、日ごとの個数・単価・目標金額をカレンダーに入れます。</p>
- <label class="btn s2" style="display:grid;place-items:center">Excelファイルを選ぶ<input type="file" id="xlIn" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none"></label>`);
+ <label class="btn s2" style="display:grid;place-items:center">Excelファイルを選ぶ<input type="file" id="xlIn" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none"></label>
+ <h4>バックアップ</h4><p class="hint" style="margin-top:0">記録と写真を1つのファイルにして、「ファイル」アプリやiCloud Driveに保存できます。機種変更のときもこのファイルで戻せます。</p>
+ <p class="hint">最後のバックアップ：<b id="bkLast">${esc(S.lastBackup||'まだありません')}</b></p>
+ <button class="btn p" id="bkMake">バックアップを作る</button>
+ <label class="btn s2" style="display:grid;place-items:center">バックアップから戻す<input type="file" id="bkIn" accept=".json,application/json" style="display:none"></label>`);
  $('xlIn').onchange=e=>{const f=e.target.files[0];if(f)importExcel(f)};
+ bkCache=null;idb.dump().then(v=>bkCache=v).catch(()=>bkCache={});
+ $('bkMake').onclick=makeBackup;$('bkIn').onchange=e=>{const f=e.target.files[0];if(f)readBackup(f)};
  $('cl').value=S.close;
  const gl=$('gl');gl.addEventListener('input',()=>{const d=gl.value.replace(/[^0-9０-９]/g,'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).slice(0,9);gl.value=d?(+d).toLocaleString('ja-JP'):''});
- $('svSet').onclick=()=>{S.unit.t=+$('uT').value||0;S.unit.m=+$('uM').value||0;S.opt={gas:$('oG').checked,dist:$('oD').checked,back:$('oB').checked,exp:$('oE').checked};S.close=+$('cl').value;S.goal=+$('gl').value.replace(/,/g,'')||0;S.notify=$('nt').value;S.setup=true;save();close();toast('設定を保存しました')};
+ $('svSet').onclick=()=>{S.unit.t=+$('uT').value||0;S.unit.m=+$('uM').value||0;S.opt={gas:$('oG').checked,dist:$('oD').checked,back:$('oB').checked,exp:$('oE').checked};S.close=+$('cl').value;S.goal=+$('gl').value.replace(/,/g,'')||0;S.notify=$('nt').value;S.setup=true;if(save())toast('設定を保存しました');close()};
 }
 
 function parseBook(XLSX,wb){
@@ -277,7 +295,35 @@ async function importExcel(f){
  ${dup?`<p class="warn">${dup}日分はすでに記録があります。Excelの数字で上書きします（写真やメモは残ります）</p>`:''}
  <button class="btn p" id="imOk">この内容で取り込む</button>`);
  $('imOk').onclick=()=>{for(const k of ks){const o=D[k]||{};o.t=r.days[k].t;o.m=r.days[k].m;o.done=true;D[k]=o}
-  S.unit.t=uT;S.unit.m=uM;if(r.goal)S.goal=r.goal;S.setup=true;save();close();toast(ks.length+'日分を取り込みました')};
+  S.unit.t=uT;S.unit.m=uM;if(r.goal)S.goal=r.goal;S.setup=true;const ok=save();close();if(ok)toast(ks.length+'日分を取り込みました')};
+}
+
+let bkCache=null;
+async function makeBackup(){
+ const photos=bkCache||await idb.dump().catch(()=>({}));
+ const now=new Date(),stamp=key(now);
+ const data={app:'takuhai-note',version:1,created:now.toISOString(),settings:S,records:D,photos};
+ const name=`takuhai-note-backup-${stamp}.json`,blob=new Blob([JSON.stringify(data)],{type:'application/json'});
+ let ok=false;
+ try{const file=new File([blob],name,{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'宅配ノートのバックアップ'});ok=true}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();ok=true}
+ }catch(e){if(e&&e.name==='AbortError'){toast('バックアップをやめました');return}toast('バックアップを作れませんでした')}
+ if(ok){S.lastBackup=`${now.getMonth()+1}月${now.getDate()}日 ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`;save();const l=$('bkLast');if(l)l.textContent=S.lastBackup;toast('「ファイルに保存」を選ぶと残せます')}
+}
+async function readBackup(f){
+ let d;try{d=JSON.parse(await f.text())}catch(e){toast('このファイルは読み込めません');return}
+ if(!d||d.app!=='takuhai-note'||!d.records||!d.settings){toast('宅配ノートのバックアップではないようです');return}
+ const ks=Object.keys(d.records).filter(k=>d.records[k].done).sort(),pn=Object.values(d.photos||{}).reduce((a,v)=>a+v.length,0);
+ const c=new Date(d.created);
+ open(`<h2>バックアップから戻す<button class="x" aria-label="閉じる">×</button></h2>
+ <div class="row"><span>作った日時</span><b>${isNaN(c)?'不明':esc(`${c.getFullYear()}/${c.getMonth()+1}/${c.getDate()} ${c.getHours()}:${String(c.getMinutes()).padStart(2,'0')}`)}</b></div>
+ <div class="row"><span>記録のある日</span><b>${ks.length}日</b></div><div class="row"><span>写真</span><b>${pn}枚</b></div>
+ <p class="warn">今アプリに入っている記録と設定は、すべてこのバックアップの内容に置き換わります。</p>
+ <button class="btn p" id="bkOk">この内容に置き換える</button>`);
+ $('bkOk').onclick=async()=>{S=d.settings;D=d.records;
+  try{await idb.clear();for(const k in (d.photos||{}))await idb.put(k,d.photos[k])}catch(e){}
+  const ok=save();close();if(ok)toast('バックアップから戻しました')};
 }
 
 function openDay(k,prefill){
@@ -301,8 +347,9 @@ function openDay(k,prefill){
  open(h);
  if(prefill)setTimeout(()=>{snap0='prefill'},0);
  let photos=(r.photos||[]).slice();
+ if(!future&&r.pc&&!photos.length)idb.get(k).then(v=>{if(v&&!sh._ph&&$('ph')){photos=v.slice();drawPh()}}).catch(()=>{});
  const drawPh=()=>{const p=$('ph');if(!p)return;p.innerHTML=photos.map((s,i)=>`<img src="${s}" alt="写真${i+1}" data-i="${i}">`).join('')+(photos.length<3?'<label>＋ 追加<input type="file" accept="image/*" id="phIn"></label>':'');
-  const inp=$('phIn');if(inp)inp.onchange=()=>{const f=inp.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),z=Math.min(1,480/Math.max(im.width,im.height));c.width=im.width*z;c.height=im.height*z;c.getContext('2d').drawImage(im,0,0,c.width,c.height);photos.push(c.toDataURL('image/jpeg',.7));drawPh()};im.src=fr.result};fr.readAsDataURL(f)}};
+  const inp=$('phIn');if(inp)inp.onchange=()=>{const f=inp.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),z=Math.min(1,480/Math.max(im.width,im.height));c.width=im.width*z;c.height=im.height*z;c.getContext('2d').drawImage(im,0,0,c.width,c.height);photos.push(c.toDataURL('image/jpeg',.7));sh._ph=true;drawPh()};im.src=fr.result};fr.readAsDataURL(f)}};
  drawPh();
  const calc=()=>{if(!$('fT'))return;const s=(+$('fT').value||0)*S.unit.t+(+$('fM').value||0)*S.unit.m;$('fS').textContent=yen(s);
   const cost=(S.opt.gas?+($('fG')?.value)||0:0)+(S.opt.exp?+($('fE')?.value)||0:0);$('fNet').textContent=cost?'経費を引いた手取り目安：'+yen(s-cost):''};
@@ -312,8 +359,8 @@ function openDay(k,prefill){
  $('fOk').onclick=()=>{const o=D[k]||{};o.off=$('fOff').checked;const mm=$('fMemo').value.trim();o.memo=mm||(o.off?'休み':'');
   if(!future){const t=+$('fT').value||0,m=+$('fM').value||0;if(t+m>0){o.t=t;o.m=m;o.done=true}
    for(const[f,id]of[['gas','fG'],['dist','fD'],['back','fB'],['exp','fE']])if($(id))o[f]=+$(id).value||0;
-   o.note=$('fNote').value;o.photos=photos;if(prefill)delete live[k]}
-  D[k]=o;save();close();
+   o.note=$('fNote').value;if(sh._ph||o.photos){const ph=photos.slice();delete o.photos;o.pc=ph.length;idb.put(k,ph).catch(()=>{o.photos=ph;save()})}if(prefill)delete live[k]}
+  D[k]=o;const ok=save();close();if(!ok)return;
   if(!future&&o.done){const ws=['今日もお疲れさまでした！','おつかれさまです。よく走りました！','今日の分、しっかり記録できました'];toast(ws[new Date().getDate()%3]+' 売上 '+yen(sales(o)))}else toast('保存しました')};
  const sb=$('fShare');if(sb)sb.onclick=()=>openShare(k);
 }
