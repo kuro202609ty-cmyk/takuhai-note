@@ -111,6 +111,10 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:2px 0 10px;border-bottom:1px solid var(--line)}
 .chips button{min-height:46px;border:1.5px solid var(--co);background:#fff;color:var(--co);border-radius:12px;font:inherit;font-weight:700;font-size:16px;cursor:pointer}
 .chips button[aria-pressed=true]{background:var(--co);color:#fff}
+.cf{position:fixed;inset:0;z-index:30;background:rgba(10,20,40,.45);display:none;align-items:center;justify-content:center;padding:20px}
+.cf.on{display:flex}
+.cfb{background:#fff;border-radius:18px;padding:20px 18px 12px;width:min(340px,100%);text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.cfb p{margin:0 0 4px;font-size:16px;line-height:1.6}.cfb .btn{margin-top:10px}
 .warn{font-size:13px;color:var(--red);font-weight:700;margin:8px 0 0}
 .card{margin:10px auto 0;width:100%;max-width:320px;aspect-ratio:4/5;border-radius:18px;background:linear-gradient(160deg,#0047ab,#2a74d6);color:#fff;padding:20px;display:flex;flex-direction:column;justify-content:space-between}
 .card .t{font-size:14px;opacity:.85}.card .v{font-size:34px;font-weight:800;line-height:1.15}.card .k{font-size:15px}.card .a{font-size:12px;opacity:.75;text-align:right}
@@ -188,18 +192,29 @@ function setupBar(){$('setupBar').innerHTML=S.setup?'':'<div class="setup">次�
 function render(){renderCal();renderSum();setupBar()}
 
 const ov=$('ov'),sh=$('sh');
-const open=h=>{sh.innerHTML=h;sh.style.transform='';ov.style.background='';ov.classList.add('on');sh.scrollTop=0};
+const snap=()=>[...sh.querySelectorAll('input:not([type=file]),select,textarea')].map(e=>e.type=='checkbox'?e.checked:e.value).join('\u0001')+'|'+sh.querySelectorAll('.ph img').length;
+let snap0='';
+const open=h=>{sh.innerHTML=h;sh.style.transform='';ov.style.background='';ov.classList.add('on');sh.scrollTop=0;setTimeout(()=>{snap0=snap()},0)};
+const saveBtn=()=>sh.querySelector('#fOk,#svSet');
+const dirty=()=>!!saveBtn()&&snap()!==snap0;
+const cf=document.createElement('div');cf.className='cf';cf.innerHTML='<div class="cfb" role="alertdialog" aria-labelledby="cfT"><p id="cfT"><b>まだ保存されていません</b><br>閉じますか？</p><button class="btn p" id="cfSave">保存して閉じる</button><button class="btn s2" id="cfDrop">保存せずに閉じる</button><button class="btn" id="cfBack" style="background:transparent;color:var(--sub)">戻って続ける</button></div>';document.body.appendChild(cf);
+const askClose=()=>{if(!dirty()){close();return}cf.classList.add('on');$('cfSave').focus()};
+$('cfSave').onclick=()=>{cf.classList.remove('on');saveBtn().click()};
+$('cfDrop').onclick=()=>{cf.classList.remove('on');close()};
+$('cfBack').onclick=()=>cf.classList.remove('on');
+cf.onclick=e=>{if(e.target==cf)cf.classList.remove('on')};
 {let y0=null,dy=0,act=false;
  sh.addEventListener('touchstart',e=>{y0=sh.scrollTop<=0?e.touches[0].clientY:null;dy=0;act=false},{passive:true});
  sh.addEventListener('touchmove',e=>{if(y0==null)return;dy=e.touches[0].clientY-y0;
   if(!act&&(dy<=6||sh.scrollTop>0)){if(dy<0)y0=null;return}
   act=true;e.preventDefault();sh.classList.add('drag');sh.style.transform=`translateY(${dy}px)`;ov.style.background=`rgba(10,20,40,${Math.max(0,.4-dy/800)})`},{passive:false});
  sh.addEventListener('touchend',()=>{if(!act){y0=null;return}sh.classList.remove('drag');sh.classList.add('back');
-  if(dy>90){sh.style.transform='translateY(100%)';setTimeout(()=>{sh.classList.remove('back');close()},180)}
+  if(dy>90&&dirty()){sh.style.transform='';ov.style.background='';setTimeout(()=>sh.classList.remove('back'),220);askClose()}
+  else if(dy>90){sh.style.transform='translateY(100%)';setTimeout(()=>{sh.classList.remove('back');close()},180)}
   else{sh.style.transform='';ov.style.background='';setTimeout(()=>sh.classList.remove('back'),220)}
   y0=null;act=false});}
 const close=()=>{ov.classList.remove('on');render()};
-ov.addEventListener('click',e=>{if(e.target==ov||e.target.closest('.x'))close()});
+ov.addEventListener('click',e=>{if(e.target==ov||e.target.closest('.x'))askClose()});
 const toast=t=>{const el=$('toast');el.textContent=t;el.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>el.style.display='none',2400)};
 const trow=(id,t,on)=>`<label class="row"><span>${t}</span>${tg(id,on)}</label>`;
 const tg=(id,on)=>`<span class="tg"><input type="checkbox" id="${id}" ${on?'checked':''}><span></span></span>`;
@@ -284,6 +299,7 @@ function openDay(k,prefill){
   <button class="btn p" id="fOk">${r.done?'記録を更新する':'確定する'}</button>${r.done?'<button class="btn s2" id="fShare">SNSでシェア</button>':''}`;
  }else h+=`<button class="btn p" id="fOk">保存する</button>`;
  open(h);
+ if(prefill)setTimeout(()=>{snap0='prefill'},0);
  let photos=(r.photos||[]).slice();
  const drawPh=()=>{const p=$('ph');if(!p)return;p.innerHTML=photos.map((s,i)=>`<img src="${s}" alt="写真${i+1}" data-i="${i}">`).join('')+(photos.length<3?'<label>＋ 追加<input type="file" accept="image/*" id="phIn"></label>':'');
   const inp=$('phIn');if(inp)inp.onchange=()=>{const f=inp.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),z=Math.min(1,480/Math.max(im.width,im.height));c.width=im.width*z;c.height=im.height*z;c.getContext('2d').drawImage(im,0,0,c.width,c.height);photos.push(c.toDataURL('image/jpeg',.7));drawPh()};im.src=fr.result};fr.readAsDataURL(f)}};
