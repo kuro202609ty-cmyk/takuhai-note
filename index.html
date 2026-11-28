@@ -79,6 +79,8 @@ header .ib{position:absolute;right:0;top:50%;transform:translateY(-35%);color:va
 .ov{position:fixed;inset:0;background:rgba(10,20,40,.4);display:none;align-items:flex-end;justify-content:center;z-index:9}
 .ov.on{display:flex}
 .sh{background:#fff;width:100%;max-width:480px;max-height:92vh;overflow-y:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+.sh::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:#cfd6df;margin:-6px auto 10px}
+.sh.drag{transition:none}.sh.back{transition:transform .2s ease}
 .sh h2{font-size:19px;margin:0 0 4px;display:flex;justify-content:space-between;align-items:center}
 .sh h4{font-size:14px;margin:16px 0 6px;color:var(--co)}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
@@ -186,7 +188,16 @@ function setupBar(){$('setupBar').innerHTML=S.setup?'':'<div class="setup">æ¬¡ã
 function render(){renderCal();renderSum();setupBar()}
 
 const ov=$('ov'),sh=$('sh');
-const open=h=>{sh.innerHTML=h;ov.classList.add('on');sh.scrollTop=0};
+const open=h=>{sh.innerHTML=h;sh.style.transform='';ov.style.background='';ov.classList.add('on');sh.scrollTop=0};
+{let y0=null,dy=0,act=false;
+ sh.addEventListener('touchstart',e=>{y0=sh.scrollTop<=0?e.touches[0].clientY:null;dy=0;act=false},{passive:true});
+ sh.addEventListener('touchmove',e=>{if(y0==null)return;dy=e.touches[0].clientY-y0;
+  if(!act&&(dy<=6||sh.scrollTop>0)){if(dy<0)y0=null;return}
+  act=true;e.preventDefault();sh.classList.add('drag');sh.style.transform=`translateY(${dy}px)`;ov.style.background=`rgba(10,20,40,${Math.max(0,.4-dy/800)})`},{passive:false});
+ sh.addEventListener('touchend',()=>{if(!act){y0=null;return}sh.classList.remove('drag');sh.classList.add('back');
+  if(dy>90){sh.style.transform='translateY(100%)';setTimeout(()=>{sh.classList.remove('back');close()},180)}
+  else{sh.style.transform='';ov.style.background='';setTimeout(()=>sh.classList.remove('back'),220)}
+  y0=null;act=false});}
 const close=()=>{ov.classList.remove('on');render()};
 ov.addEventListener('click',e=>{if(e.target==ov||e.target.closest('.x'))close()});
 const toast=t=>{const el=$('toast');el.textContent=t;el.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>el.style.display='none',2400)};
