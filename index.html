@@ -67,7 +67,15 @@ header .ib{position:absolute;right:0;top:50%;transform:translateY(-35%);color:va
 .kp div{background:var(--coL);border-radius:12px;padding:10px 12px}
 .kp span{font-size:12px;color:var(--sub);display:block}
 .kp b{font-size:26px;color:var(--co);line-height:1.2}
-.tot{border-left:1px solid var(--line);padding:2px 0 2px 6px}
+.tot{border-left:1px solid var(--line);padding:2px 0 2px 6px;cursor:pointer;border-radius:0 6px 6px 0}
+.tot:active{background:var(--coL)}
+.yb{display:grid;grid-template-columns:2.6em minmax(0,1fr) 6.2em;align-items:center;gap:6px;font-size:13px;padding:3px 0}
+.yb i{display:block;height:14px;border-radius:4px;background:var(--co)}
+.yb.cur span:first-child{font-weight:800;color:var(--co)}
+.yb b{text-align:right;white-space:nowrap}
+.ynav{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 6px}
+.ynav b{font-size:17px;min-width:5em;text-align:center}
+.ynav button{min-width:48px;min-height:40px;border:0;border-radius:10px;background:#fdeaea;color:var(--red);font-size:18px;cursor:pointer}
 .big{font-size:clamp(16px,5vw,21px);font-weight:800;color:var(--co);line-height:1.15;white-space:nowrap}
 .rest{margin-top:2px;font-size:11.5px;font-weight:700;line-height:1.3}
 .rest.ok{color:#1b8a4b}
@@ -183,7 +191,7 @@ function renderCal(){
   const memo=r.memo&&!(r.off&&r.memo=='休み')?`<span class="m">${esc(r.memo)}</span>`:'';
   h+=`<button class="${cls}" data-k="${k}" aria-label="${m+1}月${i}日${HOL[k]?' '+HOL[k]:''}"><span class="n">${i}</span>${r.done?`<span class="y">${man(sales(r))}</span>`:''}${r.off?'<span class="off">休み</span>':''}${memo}${r.pc||(r.photos&&r.photos.length)?'<i class="dot"></i>':''}</button>`}
  const rem=(7-(first+last)%7)%7,span=rem>=4?rem:7;
- h+=`<div class="sumc" style="grid-column:span ${span}"><div class="avg" id="avgBox" role="button" tabindex="0" aria-label="個数の合計を見る"><h3>1日平均 <span class="more">合計›</span></h3><div><span>宅配</span><b id="aT">0</b></div><div><span>メール便</span><b id="aM">0</b></div><div class="wdr"><span>稼働</span><span id="wd">0日</span></div></div><div class="tot"><h3 id="totH">今月の売上</h3><div class="big" id="tot">0円</div><div class="rest" id="rest"></div><div class="quota" id="quota"></div></div></div>`;
+ h+=`<div class="sumc" style="grid-column:span ${span}"><div class="avg" id="avgBox" role="button" tabindex="0" aria-label="個数の合計を見る"><h3>1日平均 <span class="more">合計›</span></h3><div><span>宅配</span><b id="aT">0</b></div><div><span>メール便</span><b id="aM">0</b></div><div class="wdr"><span>稼働</span><span id="wd">0日</span></div></div><div class="tot" id="totBox" role="button" tabindex="0" aria-label="年間の月ごとの売上を見る"><h3><span id="totH">今月の売上</span> <span class="more">年間›</span></h3><div class="big" id="tot">0円</div><div class="rest" id="rest"></div><div class="quota" id="quota"></div></div></div>`;
  $('cal').innerHTML=h;renderSum();
 }
 function renderSum(){
@@ -403,13 +411,34 @@ function openLive(){
  $('lvGo').onclick=()=>{const{T,M}=draw();openDay(TK,{t:T,m:M})};
 }
 
-$('cal').addEventListener('click',e=>{if(swiped){swiped=false;return}if(e.target.closest('#avgBox')){openCounts();return}const b=e.target.closest('.d');if(b)openDay(b.dataset.k)});
+$('cal').addEventListener('click',e=>{if(swiped){swiped=false;return}if(e.target.closest('#avgBox')){openCounts();return}if(e.target.closest('#totBox')){openYear(today.getFullYear());return}const b=e.target.closest('.d');if(b)openDay(b.dataset.k)});
 const mv=n=>{view.setMonth(view.getMonth()+n);renderCal()};
 $('prev').addEventListener('pointerdown',e=>{e.preventDefault();mv(-1)});$('next').addEventListener('pointerdown',e=>{e.preventDefault();mv(1)});
 $('prev').addEventListener('click',e=>{if(!e.detail)mv(-1)});$('next').addEventListener('click',e=>{if(!e.detail)mv(1)});
 let sx=null,sy=0,swiped=false;const cal=$('cal');
 cal.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;swiped=false});
 cal.addEventListener('pointerup',e=>{if(sx==null)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){swiped=true;mv(dx<0?1:-1)}sx=null});
+function openYear(Y){
+ const c=S.close,ms=[];
+ for(let m=0;m<12;m++){const s=c?new Date(Y,m-1,c+1):new Date(Y,m,1),e=c?new Date(Y,m,c):new Date(Y,m+1,0);
+  const o={m,s,e,n:0,t:0,mm:0,y:0,g:0};
+  for(let d=new Date(s);d<=e;d.setDate(d.getDate()+1)){const r=D[key(d)];if(r&&r.done){o.n++;o.t+=r.t||0;o.mm+=r.m||0;o.y+=sales(r);o.g+=r.gas||0}}
+  ms.push(o)}
+ const sum=f=>ms.reduce((a,o)=>a+o[f],0),act=ms.filter(o=>o.n),max=Math.max(1,...ms.map(o=>o.y));
+ const best=act.length?act.reduce((a,o)=>o.y>a.y?o:a):null,cm=period().e;
+ const isCur=o=>o.e.getFullYear()==cm.getFullYear()&&o.m==cm.getMonth();
+ const yrs=Object.keys(D).filter(k=>D[k].done).map(k=>+k.slice(0,4));const minY=Math.min(today.getFullYear(),...yrs),maxY=today.getFullYear();
+ open(`<h2>年間の売上<button class="x" aria-label="閉じる">×</button></h2>
+ <div class="ynav"><button id="yP" aria-label="前の年" ${Y<=minY?'disabled style="opacity:.3"':''}>◀</button><b>${Y}年</b><button id="yN" aria-label="次の年" ${Y>=maxY?'disabled style="opacity:.3"':''}>▶</button></div>
+ <div class="kp"><div><span>年間の売上</span><b style="font-size:22px">${esc(yen(sum('y')))}</b><span>稼働 ${sum('n')}日</span></div><div><span>1か月平均</span><b style="font-size:22px">${act.length?esc(yen(sum('y')/act.length)):'—'}</b><span>${best?`いちばん多い月：${best.m+1}月`:'記録なし'}</span></div></div>
+ <h4>月ごとの売上</h4>${ms.map(o=>`<div class="yb${isCur(o)?' cur':''}"><span>${o.m+1}月</span><i style="width:${o.y?Math.max(1,o.y/max*100):0}%"></i><b>${o.y?esc(yen(o.y)):'—'}</b></div>`).join('')}
+ ${c?`<p class="hint">締め日（毎月${c}日）で区切って集計しています。</p>`:''}
+ <h4>月ごとの個数</h4><table class="tb"><thead><tr><th>月</th><th>稼働</th><th>宅配</th><th>メール便</th>${S.opt.gas?'<th>ガソリン</th>':''}</tr></thead><tbody>
+ ${ms.map(o=>`<tr><td>${o.m+1}月</td><td>${o.n?o.n+'日':'—'}</td><td>${o.n?o.t.toLocaleString('ja-JP'):'—'}</td><td>${o.n?o.mm.toLocaleString('ja-JP'):'—'}</td>${S.opt.gas?`<td>${o.g?o.g.toLocaleString('ja-JP'):'—'}</td>`:''}</tr>`).join('')}
+ <tr class="tt"><td>合計</td><td>${sum('n')}日</td><td>${sum('t').toLocaleString('ja-JP')}</td><td>${sum('mm').toLocaleString('ja-JP')}</td>${S.opt.gas?`<td>${sum('g').toLocaleString('ja-JP')}</td>`:''}</tr></tbody></table>
+ ${S.opt.gas?`<p class="hint">ガソリン代の年間合計：<b>${esc(yen(sum('g')))}</b>（確定申告の経費の目安に）</p>`:''}`);
+ const yp=$('yP'),yn=$('yN');if(yp&&!yp.disabled)yp.onclick=()=>openYear(Y-1);if(yn&&!yn.disabled)yn.onclick=()=>openYear(Y+1);
+}
 function openCounts(){
  const{s,e}=period();const end=e<today?e:today;let T=0,M=0,Y=0,n=0;const wk=[];let cur=null;
  for(let d=new Date(s);d<=end;d.setDate(d.getDate()+1)){const r=D[key(d)]||{};
@@ -424,7 +453,7 @@ function openCounts(){
  <tr class="tt"><td>合計</td><td>${T}</td><td>${M}</td><td>${esc(yen(Y))}</td></tr></tbody></table>
  <h4>これまでの全記録</h4><div class="row"><span>宅配</span><b>${AT.toLocaleString('ja-JP')}個</b></div><div class="row"><span>メール便</span><b>${AM.toLocaleString('ja-JP')}個</b></div><div class="row"><span>記録した日数</span><b>${AN}日</b></div>`);
 }
-$('cal').addEventListener('keydown',e=>{if(e.target.id=='avgBox'&&(e.key=='Enter'||e.key==' ')){e.preventDefault();openCounts()}});
+$('cal').addEventListener('keydown',e=>{if((e.target.id=='avgBox'||e.target.id=='totBox')&&(e.key=='Enter'||e.key==' ')){e.preventDefault();e.target.id=='avgBox'?openCounts():openYear(today.getFullYear())}});
 $('openSet').onclick=openSetup;$('openToday').onclick=()=>openDay(TK);$('openLive').onclick=openLive;
 render();
 setTimeout(maybeAskBackup,900);
