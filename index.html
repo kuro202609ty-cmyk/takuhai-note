@@ -30,9 +30,9 @@ header h1{font-size:32px;margin:0;color:var(--co);font-weight:800;letter-spacing
 header .ib{position:absolute;right:0;top:50%;transform:translateY(-35%);color:var(--co);font-size:22px}
 .ib{min-width:44px;min-height:44px;border:0;background:transparent;font:inherit;font-size:15px;color:var(--sub);cursor:pointer;border-radius:10px}
 .month{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 0 6px}
-.month b{font-size:22px;min-width:7em;text-align:center}
-.month .ib{min-width:64px;min-height:52px;font-size:20px;color:var(--co);background:var(--coL);border-radius:14px}
-.month .ib:active{background:#cfdcf3}
+.month b{font-size:17px;min-width:7em;text-align:center}
+.month .ib{min-width:56px;min-height:44px;font-size:20px;color:var(--red);background:#fdeaea;border-radius:12px}
+.month .ib:active{background:#f8c9c9}
 .cal{touch-action:pan-y}
 .setup{margin:12px 0 0;padding:10px 12px;border:1.5px solid var(--red);border-radius:12px;color:var(--red);font-size:14px;font-weight:700;display:flex;gap:8px;align-items:center;justify-content:space-between}
 .setup button{border:0;background:var(--red);color:#fff;font:inherit;font-size:14px;border-radius:20px;padding:8px 14px;cursor:pointer;white-space:nowrap}
@@ -50,11 +50,12 @@ header .ib{position:absolute;right:0;top:50%;transform:translateY(-35%);color:va
 .m{font-size:10px;line-height:1.2;color:var(--ink);background:#fff8d6;border-radius:3px;padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .off{font-size:10px;color:var(--sub);font-weight:700}
 .dot{position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:#f39c12}
-.sum{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:10px;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:14px}
-.sum h3{margin:0 0 4px;font-size:12px;color:var(--sub);font-weight:700}
-.avg div{display:flex;justify-content:space-between;font-size:14px;padding:2px 0}
-.avg b{font-size:18px}
-.avg{cursor:pointer;border-radius:10px;margin:-6px;padding:6px}
+.sumc{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:4px;border:1px solid var(--line);border-radius:8px;padding:4px 5px;align-self:stretch}
+.sumc h3{margin:0 0 1px;font-size:11px;color:var(--sub);font-weight:700;white-space:nowrap}
+.avg div{display:flex;justify-content:space-between;gap:2px;font-size:11.5px;line-height:1.35}
+.avg b{font-size:13px}
+.avg .wdr{color:var(--sub);font-size:11px}
+.avg{cursor:pointer;border-radius:6px;padding:2px 3px}
 .avg:active{background:var(--coL)}
 .more{color:var(--co);font-weight:700;white-space:nowrap}
 .tb{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
@@ -66,11 +67,11 @@ header .ib{position:absolute;right:0;top:50%;transform:translateY(-35%);color:va
 .kp div{background:var(--coL);border-radius:12px;padding:10px 12px}
 .kp span{font-size:12px;color:var(--sub);display:block}
 .kp b{font-size:26px;color:var(--co);line-height:1.2}
-.tot{border-left:1px solid var(--line);padding-left:10px}
-.big{font-size:clamp(24px,7vw,30px);font-weight:800;color:var(--co);line-height:1.1;white-space:nowrap}
-.rest{margin-top:6px;font-size:14px;font-weight:700}
+.tot{border-left:1px solid var(--line);padding:2px 0 2px 6px}
+.big{font-size:clamp(16px,5vw,21px);font-weight:800;color:var(--co);line-height:1.15;white-space:nowrap}
+.rest{margin-top:2px;font-size:11.5px;font-weight:700;line-height:1.3}
 .rest.ok{color:#1b8a4b}
-.quota{margin-top:4px;font-size:13px;color:var(--sub)}.quota b{color:var(--ink);font-size:15px}
+.quota{margin-top:1px;font-size:11px;color:var(--sub);line-height:1.3}.quota b{color:var(--ink);font-size:12.5px}
 .hint{font-size:12px;color:var(--sub);margin:8px 2px 0}
 .fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));display:flex;gap:8px;width:min(460px,calc(100% - 20px))}
 .fab button{flex:1;min-height:52px;border:0;border-radius:26px;font:inherit;font-weight:800;font-size:16px;cursor:pointer;box-shadow:0 4px 14px rgba(0,40,100,.18)}
@@ -132,10 +133,6 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 <header><h1>宅配ノート</h1><button class="ib" id="openSet" aria-label="設定">⚙</button></header>
 <div class="month"><button class="ib" id="prev" aria-label="前の月">◀</button><b id="ym"></b><button class="ib" id="next" aria-label="次の月">▶</button></div>
 <div class="cal" id="cal"></div>
-<section class="sum">
-<div class="avg" id="avgBox" role="button" tabindex="0" aria-label="個数の合計を見る"><h3 id="avgH">1日あたり平均 <span class="more">合計を見る ›</span></h3><div><span>宅配</span><b id="aT">0</b></div><div><span>メール便</span><b id="aM">0</b></div><div style="font-size:12px;color:var(--sub)"><span>稼働</span><span id="wd">0日</span></div></div>
-<div class="tot"><h3 id="totH">今月の売上</h3><div class="big" id="tot">0円</div><div class="rest" id="rest"></div><div class="quota" id="quota"></div></div>
-</section>
 <div id="setupBar"></div>
 <p class="hint">日付をタップすると記録・メモ・休みの設定ができます。</p>
 <p class="note">記録はこのiPhoneの中にだけ保存されます。通知・音声・SNS投稿は準備中です。</p>
@@ -185,7 +182,9 @@ function renderCal(){
   const cls=['d',HOL[k]?'hol':w==0?'sun':w==6?'sat':'',r.off?'offd':'',k==TK?'today':''].join(' ');
   const memo=r.memo&&!(r.off&&r.memo=='休み')?`<span class="m">${esc(r.memo)}</span>`:'';
   h+=`<button class="${cls}" data-k="${k}" aria-label="${m+1}月${i}日${HOL[k]?' '+HOL[k]:''}"><span class="n">${i}</span>${r.done?`<span class="y">${man(sales(r))}</span>`:''}${r.off?'<span class="off">休み</span>':''}${memo}${r.pc||(r.photos&&r.photos.length)?'<i class="dot"></i>':''}</button>`}
- $('cal').innerHTML=h;
+ const rem=(7-(first+last)%7)%7,span=rem>=4?rem:7;
+ h+=`<div class="sumc" style="grid-column:span ${span}"><div class="avg" id="avgBox" role="button" tabindex="0" aria-label="個数の合計を見る"><h3>1日平均 <span class="more">合計›</span></h3><div><span>宅配</span><b id="aT">0</b></div><div><span>メール便</span><b id="aM">0</b></div><div class="wdr"><span>稼働</span><span id="wd">0日</span></div></div><div class="tot"><h3 id="totH">今月の売上</h3><div class="big" id="tot">0円</div><div class="rest" id="rest"></div><div class="quota" id="quota"></div></div></div>`;
+ $('cal').innerHTML=h;renderSum();
 }
 function renderSum(){
  const{s,e}=period();let n=0,t=0,mm=0,y=0,left=0;
@@ -193,15 +192,15 @@ function renderSum(){
   if(d<=today&&r.done){n++;t+=r.t||0;mm+=r.m||0;y+=sales(r)}
   if(!r.off&&(d>today||(k==TK&&!r.done)))left++}
  $('aT').textContent=n?Math.round(t/n)+'個':'—';$('aM').textContent=n?Math.round(mm/n)+'個':'—';$('wd').textContent=n+'日';
- $('totH').textContent=S.close?`今期の売上（${s.getMonth()+1}/${s.getDate()}〜${e.getMonth()+1}/${e.getDate()}）`:'今月の売上';
+ $('totH').textContent=S.close?'今期の売上':(e.getMonth()+1)+'月の売上';
  $('tot').textContent=yen(y);
  if(!S.goal){$('rest').textContent='目標は未設定です';$('rest').className='rest';$('quota').textContent='';return}
  const r=S.goal-y;
  if(r<=0){$('rest').textContent='目標達成！ 🎉';$('rest').className='rest ok';$('quota').textContent=''}
- else{$('rest').textContent='目標まであと '+yen(r);$('rest').className='rest';$('quota').innerHTML=left?`残り${left}日稼働 → 1日あたり <b>${esc(yen(Math.ceil(r/left)))}</b>`:'残りの稼働日がありません'}
+ else{$('rest').textContent='目標まで あと'+yen(r);$('rest').className='rest';$('quota').innerHTML=left?`1日あたり <b>${esc(yen(Math.ceil(r/left)))}</b><br>（残り${left}日）`:'残りの稼働日なし'}
 }
 function setupBar(){$('setupBar').innerHTML=S.setup?'':'<div class="setup">次の設定ができます。あとからも変更できます<button id="goSet">設定する</button></div>';const b=$('goSet');if(b)b.onclick=openSetup}
-function render(){renderCal();renderSum();setupBar()}
+function render(){renderCal();setupBar()}
 
 const ov=$('ov'),sh=$('sh');
 const snap=()=>[...sh.querySelectorAll('input:not([type=file]),select,textarea')].map(e=>e.type=='checkbox'?e.checked:e.value).join('\u0001');
@@ -385,7 +384,7 @@ function openLive(){
  $('lvGo').onclick=()=>{const{T,M}=draw();openDay(TK,{t:T,m:M})};
 }
 
-$('cal').addEventListener('click',e=>{if(swiped){swiped=false;return}const b=e.target.closest('.d');if(b)openDay(b.dataset.k)});
+$('cal').addEventListener('click',e=>{if(swiped){swiped=false;return}if(e.target.closest('#avgBox')){openCounts();return}const b=e.target.closest('.d');if(b)openDay(b.dataset.k)});
 const mv=n=>{view.setMonth(view.getMonth()+n);renderCal()};
 $('prev').addEventListener('pointerdown',e=>{e.preventDefault();mv(-1)});$('next').addEventListener('pointerdown',e=>{e.preventDefault();mv(1)});
 $('prev').addEventListener('click',e=>{if(!e.detail)mv(-1)});$('next').addEventListener('click',e=>{if(!e.detail)mv(1)});
@@ -406,7 +405,7 @@ function openCounts(){
  <tr class="tt"><td>合計</td><td>${T}</td><td>${M}</td><td>${esc(yen(Y))}</td></tr></tbody></table>
  <h4>これまでの全記録</h4><div class="row"><span>宅配</span><b>${AT.toLocaleString('ja-JP')}個</b></div><div class="row"><span>メール便</span><b>${AM.toLocaleString('ja-JP')}個</b></div><div class="row"><span>記録した日数</span><b>${AN}日</b></div>`);
 }
-$('avgBox').onclick=openCounts;$('avgBox').onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();openCounts()}};
+$('cal').addEventListener('keydown',e=>{if(e.target.id=='avgBox'&&(e.key=='Enter'||e.key==' ')){e.preventDefault();openCounts()}});
 $('openSet').onclick=openSetup;$('openToday').onclick=()=>openDay(TK);$('openLive').onclick=openLive;
 render();
 }
