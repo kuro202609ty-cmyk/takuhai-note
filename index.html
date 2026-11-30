@@ -308,7 +308,26 @@ async function makeBackup(){
   if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'宅配ノートのバックアップ'});ok=true}
   else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();ok=true}
  }catch(e){if(e&&e.name==='AbortError'){toast('バックアップをやめました');return}toast('バックアップを作れませんでした')}
- if(ok){S.lastBackup=`${now.getMonth()+1}月${now.getDate()}日 ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`;save();const l=$('bkLast');if(l)l.textContent=S.lastBackup;toast('「ファイルに保存」を選ぶと残せます')}
+ if(ok){const due=bkPeriodKey();if(due)S.bkPeriod=due;S.lastBackup=`${now.getMonth()+1}月${now.getDate()}日 ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`;save();const l=$('bkLast');if(l)l.textContent=S.lastBackup;toast('「ファイルに保存」を選ぶと残せます')}
+ return ok;
+}
+// 月末バックアップの案内
+function bkPeriodKey(){const{s,e}=period();
+ if(key(e)==TK)return D[TK]&&D[TK].done?TK:null;
+ const pe=new Date(s);pe.setDate(pe.getDate()-1);return key(pe)}
+function periodEnding(pe){const e=new Date(pe+'T00:00'),c=S.close;const s=c?new Date(e.getFullYear(),e.getMonth()-1,c+1):new Date(e.getFullYear(),e.getMonth(),1);return{s,e}}
+function maybeAskBackup(){
+ const pe=bkPeriodKey();if(!pe||S.bkPeriod===pe||S.bkSnooze===TK)return;
+ const{s,e}=periodEnding(pe);let n=0,y=0;
+ for(let d=new Date(s);d<=e;d.setDate(d.getDate()+1)){const r=D[key(d)];if(r&&r.done){n++;y+=sales(r)}}
+ if(!n)return;
+ bkCache=null;idb.dump().then(v=>bkCache=v).catch(()=>bkCache={});
+ const lab=S.close?`${s.getMonth()+1}/${s.getDate()}〜${e.getMonth()+1}/${e.getDate()}`:`${e.getMonth()+1}月`;
+ let m=$('bkAsk');if(!m){m=document.createElement('div');m.id='bkAsk';m.className='cf';document.body.appendChild(m)}
+ m.innerHTML=`<div class="cfb" role="alertdialog" aria-labelledby="bkT"><p id="bkT"><b>${esc(lab)}もお疲れさまでした！</b></p><p style="font-size:14px;color:var(--sub);margin:6px 0 2px">${esc(lab)}分の記録（${n}日分・${esc(yen(y))}）をバックアップしておきましょう。次の画面で<b style="color:var(--ink)">「"ファイル"に保存」</b>を選ぶと、iCloud Driveなどに残せます。</p><button class="btn p" id="bkGo">バックアップする</button><button class="btn" id="bkLater" style="background:transparent;color:var(--sub)">あとで（明日また聞く）</button></div>`;
+ m.classList.add('on');
+ $('bkGo').onclick=async()=>{m.classList.remove('on');if(await makeBackup()){S.bkPeriod=pe;save()}};
+ $('bkLater').onclick=()=>{m.classList.remove('on');S.bkSnooze=TK;save()};
 }
 async function readBackup(f){
  let d;try{d=JSON.parse(await f.text())}catch(e){toast('このファイルは読み込めません');return}
@@ -360,7 +379,7 @@ function openDay(k,prefill){
    for(const[f,id]of[['gas','fG'],['dist','fD'],['back','fB'],['exp','fE']])if($(id))o[f]=+$(id).value||0;
    o.note=$('fNote').value;if(sh._ph||o.photos){const ph=photos.slice();delete o.photos;o.pc=ph.length;idb.put(k,ph).catch(()=>{o.photos=ph;save()})}if(prefill)delete live[k]}
   D[k]=o;const ok=save();close();if(!ok)return;
-  if(!future&&o.done){const ws=['今日もお疲れさまでした！','おつかれさまです。よく走りました！','今日の分、しっかり記録できました'];toast(ws[new Date().getDate()%3]+' 売上 '+yen(sales(o)))}else toast('保存しました')};
+  if(!future&&o.done){const ws=['今日もお疲れさまでした！','おつかれさまです。よく走りました！','今日の分、しっかり記録できました'];toast(ws[new Date().getDate()%3]+' 売上 '+yen(sales(o)));if(k==TK)setTimeout(maybeAskBackup,1800)}else toast('保存しました')};
  const sb=$('fShare');if(sb)sb.onclick=()=>openShare(k);
 }
 
@@ -408,6 +427,7 @@ function openCounts(){
 $('cal').addEventListener('keydown',e=>{if(e.target.id=='avgBox'&&(e.key=='Enter'||e.key==' ')){e.preventDefault();openCounts()}});
 $('openSet').onclick=openSetup;$('openToday').onclick=()=>openDay(TK);$('openLive').onclick=openLive;
 render();
+setTimeout(maybeAskBackup,900);
 }
 </script>
 </body>
