@@ -145,7 +145,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 <p class="hint">日付をタップすると記録・メモ・休みの設定ができます。</p>
 <p class="note">記録はこのiPhoneの中にだけ保存されます。通知・音声・SNS投稿は準備中です。</p>
 </div>
-<div class="fab"><button class="s2" id="openLive">配達中メモ</button><button class="p" id="openToday">今日を記録</button></div>
+<div class="fab"><button class="p" id="openToday">今日を記録</button></div>
 <div class="ov" id="ov"><div class="sh" id="sh"></div></div>
 <div class="toast" id="toast"></div>
 
@@ -457,7 +457,7 @@ function openCounts(){
  <h4>これまでの全記録</h4><div class="row"><span>宅配</span><b>${AT.toLocaleString('ja-JP')}個</b></div><div class="row"><span>メール便</span><b>${AM.toLocaleString('ja-JP')}個</b></div><div class="row"><span>記録した日数</span><b>${AN}日</b></div>`);
 }
 $('cal').addEventListener('keydown',e=>{if((e.target.id=='avgBox'||e.target.id=='totBox')&&(e.key=='Enter'||e.key==' ')){e.preventDefault();e.target.id=='avgBox'?openCounts():openYear(view.getFullYear())}});
-$('openSet').onclick=openSetup;$('openToday').onclick=()=>openDay(TK);$('openLive').onclick=openLive;
+$('openSet').onclick=openSetup;$('openToday').onclick=()=>openDay(TK);
 render();
 setTimeout(maybeAskBackup,900);
 }
