@@ -194,17 +194,20 @@ function renderCal(){
  h+=`<div class="sumc" style="grid-column:span ${span}"><div class="avg" id="avgBox" role="button" tabindex="0" aria-label="個数の合計を見る"><h3>1日平均 <span class="more">合計›</span></h3><div><span>宅配</span><b id="aT">0</b></div><div><span>メール便</span><b id="aM">0</b></div><div class="wdr"><span>稼働</span><span id="wd">0日</span></div></div><div class="tot" id="totBox" role="button" tabindex="0" aria-label="年間の月ごとの売上を見る"><h3><span id="totH">今月の売上</span> <span class="more">年間›</span></h3><div class="big" id="tot">0円</div><div class="rest" id="rest"></div><div class="quota" id="quota"></div></div></div>`;
  $('cal').innerHTML=h;renderSum();
 }
+function periodFor(v){const c=S.close,y=v.getFullYear(),m=v.getMonth();return c?{s:new Date(y,m-1,c+1),e:new Date(y,m,c)}:{s:new Date(y,m,1),e:new Date(y,m+1,0)}}
 function renderSum(){
- const{s,e}=period();let n=0,t=0,mm=0,y=0,left=0;
+ const{s,e}=periodFor(view);let n=0,t=0,mm=0,y=0,left=0;
  for(let d=new Date(s);d<=e;d.setDate(d.getDate()+1)){const k=key(d),r=D[k]||{};
   if(d<=today&&r.done){n++;t+=r.t||0;mm+=r.m||0;y+=sales(r)}
   if(!r.off&&(d>today||(k==TK&&!r.done)))left++}
  $('aT').textContent=n?Math.round(t/n)+'個':'—';$('aM').textContent=n?Math.round(mm/n)+'個':'—';$('wd').textContent=n+'日';
- $('totH').textContent=S.close?'今期の売上':(e.getMonth()+1)+'月の売上';
+ $('totH').textContent=(e.getMonth()+1)+'月の売上';
  $('tot').textContent=yen(y);
  if(!S.goal){$('rest').textContent='目標は未設定です';$('rest').className='rest';$('quota').textContent='';return}
  const r=S.goal-y;
  if(r<=0){$('rest').textContent='目標達成！ 🎉';$('rest').className='rest ok';$('quota').textContent=''}
+ else if(e<today&&!n){$('rest').textContent='記録はありません';$('rest').className='rest';$('quota').textContent=''}
+ else if(e<today){$('rest').textContent='目標まで あと'+yen(r)+'でした';$('rest').className='rest';$('quota').textContent=''}
  else{$('rest').textContent='目標まで あと'+yen(r);$('rest').className='rest';$('quota').innerHTML=left?`1日あたり <b>${esc(yen(Math.ceil(r/left)))}</b><br>（残り${left}日）`:'残りの稼働日なし'}
 }
 function setupBar(){$('setupBar').innerHTML=S.setup?'':'<div class="setup">次の設定ができます。あとからも変更できます<button id="goSet">設定する</button></div>';const b=$('goSet');if(b)b.onclick=openSetup}
@@ -411,7 +414,7 @@ function openLive(){
  $('lvGo').onclick=()=>{const{T,M}=draw();openDay(TK,{t:T,m:M})};
 }
 
-$('cal').addEventListener('click',e=>{if(swiped){swiped=false;return}if(e.target.closest('#avgBox')){openCounts();return}if(e.target.closest('#totBox')){openYear(today.getFullYear());return}const b=e.target.closest('.d');if(b)openDay(b.dataset.k)});
+$('cal').addEventListener('click',e=>{if(swiped){swiped=false;return}if(e.target.closest('#avgBox')){openCounts();return}if(e.target.closest('#totBox')){openYear(view.getFullYear());return}const b=e.target.closest('.d');if(b)openDay(b.dataset.k)});
 const mv=n=>{view.setMonth(view.getMonth()+n);renderCal()};
 $('prev').addEventListener('pointerdown',e=>{e.preventDefault();mv(-1)});$('next').addEventListener('pointerdown',e=>{e.preventDefault();mv(1)});
 $('prev').addEventListener('click',e=>{if(!e.detail)mv(-1)});$('next').addEventListener('click',e=>{if(!e.detail)mv(1)});
@@ -440,20 +443,20 @@ function openYear(Y){
  const yp=$('yP'),yn=$('yN');if(yp&&!yp.disabled)yp.onclick=()=>openYear(Y-1);if(yn&&!yn.disabled)yn.onclick=()=>openYear(Y+1);
 }
 function openCounts(){
- const{s,e}=period();const end=e<today?e:today;let T=0,M=0,Y=0,n=0;const wk=[];let cur=null;
+ const{s,e}=periodFor(view);const end=e<today?e:today;let T=0,M=0,Y=0,n=0;const wk=[];let cur=null;
  for(let d=new Date(s);d<=end;d.setDate(d.getDate()+1)){const r=D[key(d)]||{};
   if(!cur||d.getDay()==1){cur={a:new Date(d),b:new Date(d),t:0,m:0,y:0,n:0};wk.push(cur)}cur.b=new Date(d);
   if(r.done){cur.t+=r.t||0;cur.m+=r.m||0;cur.y+=sales(r);cur.n++;T+=r.t||0;M+=r.m||0;Y+=sales(r);n++}}
  let AT=0,AM=0,AN=0;for(const k in D){const r=D[k];if(r.done){AT+=r.t||0;AM+=r.m||0;AN++}}
  const md=d=>(d.getMonth()+1)+'/'+d.getDate();
- open(`<h2>個数の合計<button class="x" aria-label="閉じる">×</button></h2><p class="hint" style="margin-top:0">${md(s)}〜${md(end)}（今日まで）・稼働${n}日</p>
+ open(`<h2>${e.getMonth()+1}月の個数の合計<button class="x" aria-label="閉じる">×</button></h2><p class="hint" style="margin-top:0">${md(s)}〜${md(end<s?e:end)}${e>=today&&s<=today?'（今日まで）':''}・稼働${n}日</p>
  <div class="kp"><div><span>宅配 合計</span><b>${T.toLocaleString('ja-JP')}</b>個<span>1日平均 ${n?(T/n).toFixed(1):'—'}個</span></div><div><span>メール便 合計</span><b>${M.toLocaleString('ja-JP')}</b>個<span>1日平均 ${n?(M/n).toFixed(1):'—'}個</span></div></div>
  <h4>週ごと</h4><table class="tb"><thead><tr><th>週</th><th>宅配</th><th>メール便</th><th>売上</th></tr></thead><tbody>
  ${wk.map((w,i)=>`<tr><td>${i+1}週目 <span style="color:var(--sub);font-size:12px">${md(w.a)}${+w.a==+w.b?'':'〜'+md(w.b)}</span></td><td>${w.t}</td><td>${w.m}</td><td>${esc(yen(w.y))}</td></tr>`).join('')}
  <tr class="tt"><td>合計</td><td>${T}</td><td>${M}</td><td>${esc(yen(Y))}</td></tr></tbody></table>
  <h4>これまでの全記録</h4><div class="row"><span>宅配</span><b>${AT.toLocaleString('ja-JP')}個</b></div><div class="row"><span>メール便</span><b>${AM.toLocaleString('ja-JP')}個</b></div><div class="row"><span>記録した日数</span><b>${AN}日</b></div>`);
 }
-$('cal').addEventListener('keydown',e=>{if((e.target.id=='avgBox'||e.target.id=='totBox')&&(e.key=='Enter'||e.key==' ')){e.preventDefault();e.target.id=='avgBox'?openCounts():openYear(today.getFullYear())}});
+$('cal').addEventListener('keydown',e=>{if((e.target.id=='avgBox'||e.target.id=='totBox')&&(e.key=='Enter'||e.key==' ')){e.preventDefault();e.target.id=='avgBox'?openCounts():openYear(view.getFullYear())}});
 $('openSet').onclick=openSetup;$('openToday').onclick=()=>openDay(TK);$('openLive').onclick=openLive;
 render();
 setTimeout(maybeAskBackup,900);
