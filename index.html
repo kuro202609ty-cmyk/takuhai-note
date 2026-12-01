@@ -69,6 +69,9 @@ header .ib{position:absolute;right:0;top:50%;transform:translateY(-35%);color:va
 .kp b{font-size:26px;color:var(--co);line-height:1.2}
 .tot{border-left:1px solid var(--line);padding:2px 0 2px 6px;cursor:pointer;border-radius:0 6px 6px 0}
 .tot:active{background:var(--coL)}
+.goal{margin:2px -3px 0;padding:2px 3px;border-radius:6px;border:1px dashed #b9c8e4}
+.goal:active{background:#dfe8f8}
+.ge{display:block;font-size:10.5px;margin-top:1px}
 .yb{display:grid;grid-template-columns:2.6em minmax(0,1fr) 6.2em;align-items:center;gap:6px;font-size:13px;padding:3px 0}
 .yb i{display:block;height:14px;border-radius:4px;background:var(--co)}
 .yb.cur span:first-child{font-weight:800;color:var(--co)}
@@ -130,7 +133,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .warn{font-size:13px;color:var(--red);font-weight:700;margin:8px 0 0}
 .card{margin:10px auto 0;width:100%;max-width:320px;aspect-ratio:4/5;border-radius:18px;background:linear-gradient(160deg,#0047ab,#2a74d6);color:#fff;padding:20px;display:flex;flex-direction:column;justify-content:space-between}
 .card .t{font-size:14px;opacity:.85}.card .v{font-size:34px;font-weight:800;line-height:1.15}.card .k{font-size:15px}.card .a{font-size:12px;opacity:.75;text-align:right}
-.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1d2430;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:20;display:none;max-width:90%}
+.toast{pointer-events:none;position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1d2430;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:20;display:none;max-width:90%}
 .x{min-width:44px;min-height:44px;border:0;background:transparent;font-size:22px;color:var(--sub);cursor:pointer}
 .note{font-size:12px;color:var(--sub);text-align:center;margin-top:14px}
 @media (prefers-reduced-motion:no-preference){.sh{animation:up .22s ease}@keyframes up{from{transform:translateY(30px);opacity:.4}}}
@@ -191,9 +194,11 @@ function renderCal(){
   const memo=r.memo&&!(r.off&&r.memo=='休み')?`<span class="m">${esc(r.memo)}</span>`:'';
   h+=`<button class="${cls}" data-k="${k}" aria-label="${m+1}月${i}日${HOL[k]?' '+HOL[k]:''}"><span class="n">${i}</span>${r.done?`<span class="y">${man(sales(r))}</span>`:''}${r.off?'<span class="off">休み</span>':''}${memo}${r.pc||(r.photos&&r.photos.length)?'<i class="dot"></i>':''}</button>`}
  const rem=(7-(first+last)%7)%7,span=rem>=4?rem:7;
- h+=`<div class="sumc" style="grid-column:span ${span}"><div class="avg" id="avgBox" role="button" tabindex="0" aria-label="個数の合計を見る"><h3>1日平均 <span class="more">合計›</span></h3><div><span>宅配</span><b id="aT">0</b></div><div><span>メール便</span><b id="aM">0</b></div><div class="wdr"><span>稼働</span><span id="wd">0日</span></div></div><div class="tot" id="totBox" role="button" tabindex="0" aria-label="年間の月ごとの売上を見る"><h3><span id="totH">今月の売上</span> <span class="more">年間›</span></h3><div class="big" id="tot">0円</div><div class="rest" id="rest"></div><div class="quota" id="quota"></div></div></div>`;
+ h+=`<div class="sumc" style="grid-column:span ${span}"><div class="avg" id="avgBox" role="button" tabindex="0" aria-label="個数の合計を見る"><h3>1日平均 <span class="more">合計›</span></h3><div><span>宅配</span><b id="aT">0</b></div><div><span>メール便</span><b id="aM">0</b></div><div class="wdr"><span>稼働</span><span id="wd">0日</span></div></div><div class="tot" id="totBox" role="button" tabindex="0" aria-label="年間の月ごとの売上を見る"><h3><span id="totH">今月の売上</span> <span class="more">年間›</span></h3><div class="big" id="tot">0円</div><div class="goal" id="goalBox" role="button" tabindex="0" aria-label="この月の目標を変える"><div class="rest" id="rest"></div><div class="quota" id="quota"></div><span class="more ge">目標を変える ✎</span></div></div></div>`;
  $('cal').innerHTML=h;renderSum();
 }
+const ymKey=e=>e.getFullYear()+'-'+String(e.getMonth()+1).padStart(2,'0');
+const goalFor=e=>{const g=S.goals&&S.goals[ymKey(e)];return g!=null?g:S.goal};
 function periodFor(v){const c=S.close,y=v.getFullYear(),m=v.getMonth();return c?{s:new Date(y,m-1,c+1),e:new Date(y,m,c)}:{s:new Date(y,m,1),e:new Date(y,m+1,0)}}
 function renderSum(){
  const{s,e}=periodFor(view);let n=0,t=0,mm=0,y=0,left=0;
@@ -203,8 +208,9 @@ function renderSum(){
  $('aT').textContent=n?Math.round(t/n)+'個':'—';$('aM').textContent=n?Math.round(mm/n)+'個':'—';$('wd').textContent=n+'日';
  $('totH').textContent=(e.getMonth()+1)+'月の売上';
  $('tot').textContent=yen(y);
- if(!S.goal){$('rest').textContent='目標は未設定です';$('rest').className='rest';$('quota').textContent='';return}
- const r=S.goal-y;
+ const G=goalFor(e);
+ if(!G){$('rest').textContent='目標は未設定です';$('rest').className='rest';$('quota').textContent='';return}
+ const r=G-y;
  if(r<=0){$('rest').textContent='目標達成！ 🎉';$('rest').className='rest ok';$('quota').textContent=''}
  else if(e<today&&!n){$('rest').textContent='記録はありません';$('rest').className='rest';$('quota').textContent=''}
  else if(e<today){$('rest').textContent='目標まで あと'+yen(r)+'でした';$('rest').className='rest';$('quota').textContent=''}
@@ -217,7 +223,7 @@ const ov=$('ov'),sh=$('sh');
 const snap=()=>[...sh.querySelectorAll('input:not([type=file]),select,textarea')].map(e=>e.type=='checkbox'?e.checked:e.value).join('\u0001');
 let snap0='';
 const open=h=>{sh._ph=false;sh.innerHTML=h;sh.style.transform='';ov.style.background='';ov.classList.add('on');sh.scrollTop=0;setTimeout(()=>{snap0=snap()},0)};
-const saveBtn=()=>sh.querySelector('#fOk,#svSet');
+const saveBtn=()=>sh.querySelector('#fOk,#svSet,#svGoal');
 const dirty=()=>!!saveBtn()&&(snap()!==snap0||sh._ph);
 const cf=document.createElement('div');cf.className='cf';cf.innerHTML='<div class="cfb" role="alertdialog" aria-labelledby="cfT"><p id="cfT"><b>まだ保存されていません</b><br>閉じますか？</p><button class="btn p" id="cfSave">保存して閉じる</button><button class="btn s2" id="cfDrop">保存せずに閉じる</button><button class="btn" id="cfBack" style="background:transparent;color:var(--sub)">戻って続ける</button></div>';document.body.appendChild(cf);
 const askClose=()=>{if(!dirty()){close();return}cf.classList.add('on');$('cfSave').focus()};
@@ -414,13 +420,32 @@ function openLive(){
  $('lvGo').onclick=()=>{const{T,M}=draw();openDay(TK,{t:T,m:M})};
 }
 
-$('cal').addEventListener('click',e=>{if(swiped){swiped=false;return}if(e.target.closest('#avgBox')){openCounts();return}if(e.target.closest('#totBox')){openYear(view.getFullYear());return}const b=e.target.closest('.d');if(b)openDay(b.dataset.k)});
+$('cal').addEventListener('click',e=>{if(swiped){swiped=false;return}if(e.target.closest('#avgBox')){openCounts();return}if(e.target.closest('#goalBox')){openGoal();return}if(e.target.closest('#totBox')){openYear(view.getFullYear());return}const b=e.target.closest('.d');if(b)openDay(b.dataset.k)});
 const mv=n=>{view.setMonth(view.getMonth()+n);renderCal()};
 $('prev').addEventListener('pointerdown',e=>{e.preventDefault();mv(-1)});$('next').addEventListener('pointerdown',e=>{e.preventDefault();mv(1)});
 $('prev').addEventListener('click',e=>{if(!e.detail)mv(-1)});$('next').addEventListener('click',e=>{if(!e.detail)mv(1)});
 let sx=null,sy=0,swiped=false;const cal=$('cal');
 cal.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;swiped=false});
 cal.addEventListener('pointerup',e=>{if(sx==null)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){swiped=true;mv(dx<0?1:-1)}sx=null});
+const commaIn=el=>el.addEventListener('input',()=>{const d=el.value.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[^0-9]/g,'').slice(0,9);el.value=d?(+d).toLocaleString('ja-JP'):''});
+function openGoal(){
+ const{e}=periodFor(view),ym=ymKey(e),lab=`${e.getFullYear()}年${e.getMonth()+1}月`,cur=goalFor(e),own=S.goals&&S.goals[ym]!=null;
+ open(`<h2>${lab}の目標<button class="x" aria-label="閉じる">×</button></h2>
+ <div class="row"><label for="gM">目標金額（円）</label><input type="text" inputmode="numeric" id="gM" value="${cur?cur.toLocaleString('ja-JP'):''}" placeholder="未設定"></div>
+ <div class="chips" id="gP" style="padding-top:10px">${[500000,600000,700000].map(v=>`<button type="button" data-v="${v}">${(v/10000)}万円</button>`).join('')}</div>
+ ${trow('gAll','この先の月もこの目標にする',false)}
+ <p class="hint">基本の目標：${S.goal?esc(yen(S.goal)):'未設定'}${own?'（この月だけ別の目標になっています）':''}。オンにすると基本の目標も変わり、この先の月にも使われます。</p>
+ <button class="btn p" id="svGoal">保存する</button>${own?'<button class="btn s2" id="gReset">この月を基本の目標に戻す</button>':''}`);
+ const gm=$('gM');commaIn(gm);
+ $('gP').onclick=ev=>{const b=ev.target.closest('button');if(b){gm.value=(+b.dataset.v).toLocaleString('ja-JP')}};
+ $('svGoal').onclick=()=>{const v=+gm.value.replace(/,/g,'')||0;S.goals=S.goals||{};
+  if($('gAll').checked){const old=S.goal,c=S.close;
+   for(const dk in D){if(!D[dk].done)continue;const d=new Date(dk+'T00:00');const pe=c&&d.getDate()>c?new Date(d.getFullYear(),d.getMonth()+1,1):d;const k=ymKey(pe);if(k<ym&&S.goals[k]==null&&old)S.goals[k]=old}
+   S.goal=v;for(const k in S.goals)if(k>=ym)delete S.goals[k]}
+  else if(v===S.goal)delete S.goals[ym];else S.goals[ym]=v;
+  if(save())toast(`${e.getMonth()+1}月の目標を${v?yen(v):'未設定'}にしました`);close()};
+ const rb=$('gReset');if(rb)rb.onclick=()=>{delete S.goals[ym];if(save())toast(`${e.getMonth()+1}月の目標を基本に戻しました`);close()};
+}
 function openYear(Y){
  const c=S.close,ms=[];
  for(let m=0;m<12;m++){const s=c?new Date(Y,m-1,c+1):new Date(Y,m,1),e=c?new Date(Y,m,c):new Date(Y,m+1,0);
@@ -456,7 +481,7 @@ function openCounts(){
  <tr class="tt"><td>合計</td><td>${T}</td><td>${M}</td><td>${esc(yen(Y))}</td></tr></tbody></table>
  <h4>これまでの全記録</h4><div class="row"><span>宅配</span><b>${AT.toLocaleString('ja-JP')}個</b></div><div class="row"><span>メール便</span><b>${AM.toLocaleString('ja-JP')}個</b></div><div class="row"><span>記録した日数</span><b>${AN}日</b></div>`);
 }
-$('cal').addEventListener('keydown',e=>{if((e.target.id=='avgBox'||e.target.id=='totBox')&&(e.key=='Enter'||e.key==' ')){e.preventDefault();e.target.id=='avgBox'?openCounts():openYear(view.getFullYear())}});
+$('cal').addEventListener('keydown',e=>{if(['avgBox','totBox','goalBox'].includes(e.target.id)&&(e.key=='Enter'||e.key==' ')){e.preventDefault();e.stopPropagation();e.target.id=='avgBox'?openCounts():e.target.id=='goalBox'?openGoal():openYear(view.getFullYear())}});
 $('openSet').onclick=openSetup;$('openToday').onclick=()=>openDay(TK);
 render();
 setTimeout(maybeAskBackup,900);
