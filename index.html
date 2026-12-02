@@ -389,6 +389,13 @@ function openDay(k,prefill){
  const calc=()=>{if(!$('fT'))return;const s=(+$('fT').value||0)*S.unit.t+(+$('fM').value||0)*S.unit.m;$('fS').textContent=yen(s);
   const cost=(S.opt.gas?+($('fG')?.value)||0:0)+(S.opt.exp?+($('fE')?.value)||0:0);$('fNet').textContent=cost?'経費を引いた手取り目安：'+yen(s-cost):''};
  sh.oninput=calc;calc();
+ {const order=['fT','fM','fG','fD','fB','fE'].map(id=>$(id)).filter(Boolean);let tm=null;
+  const go=el=>{clearTimeout(tm);const i=order.indexOf(el),nx=order[i+1];if(document.activeElement!==el)return;if(nx){nx.focus();try{nx.select()}catch(e){}}else el.blur()};
+  for(const id of ['fT','fM']){const el=$(id);if(!el)continue;el.setAttribute('enterkeyhint','next');
+   el.addEventListener('input',ev=>{clearTimeout(tm);if((ev.inputType||'').startsWith('delete'))return;const v=el.value.replace(/\D/g,'');if(!v)return;
+    if(v.length>=3){go(el);return}tm=setTimeout(()=>go(el),1300)});
+   el.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();go(el)}});
+   el.addEventListener('blur',()=>clearTimeout(tm))}}
  const gp=$('gasP');if(gp)gp.onclick=e=>{const b=e.target.closest('button');if(!b)return;$('fG').value=b.dataset.v;for(const x of gp.children)x.setAttribute('aria-pressed',x==b);calc()};
  if($('fG'))$('fG').addEventListener('input',()=>{for(const x of gp.children)x.setAttribute('aria-pressed',x.dataset.v==$('fG').value)});
  $('fOk').onclick=()=>{const o=D[k]||{};o.off=$('fOff').checked;const mm=$('fMemo').value.trim();o.memo=mm||(o.off?'休み':'');
