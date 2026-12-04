@@ -90,7 +90,7 @@ header .ib{position:absolute;right:0;top:50%;transform:translateY(-35%);color:va
 /* sheet */
 .ov{position:fixed;inset:0;background:rgba(10,20,40,.4);display:none;align-items:flex-end;justify-content:center;z-index:9}
 .ov.on{display:flex}
-.sh{background:#fff;width:100%;max-width:480px;max-height:92vh;overflow-y:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+.sh{position:relative;background:#fff;width:100%;max-width:480px;max-height:92vh;overflow-y:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
 .sh::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:#cfd6df;margin:-6px auto 10px}
 .sh.drag{transition:none}.sh.back{transition:transform .2s ease}
 .sh h2{font-size:19px;margin:0 0 4px;display:flex;justify-content:space-between;align-items:center}
@@ -375,7 +375,7 @@ function openDay(k,prefill){
  <h4>カレンダーに表示するメモ</h4><input class="full" style="min-height:0" id="fMemo" maxlength="40" value="${esc(r.memo&&r.memo!='休み'?r.memo:'')}" placeholder="例：午前だけ、車検">
  <p class="hint">最初の数文字がカレンダーに出ます。長いメモはここで全文が見られます。</p>`;
  if(!future){
-  h+=`<h4>今日の記録</h4><div class="row"><label for="fT">宅配</label><div class="inw">${num('fT',r.t)}<button type="button" class="nxb" data-for="fT">入力</button></div></div><div class="row"><label for="fM">メール便</label><div class="inw">${num('fM',r.m)}<button type="button" class="nxb" data-for="fM">入力</button></div></div>`;
+  h+=`<h4 id="recH">今日の記録</h4><div class="row"><label for="fT">宅配</label><div class="inw">${num('fT',r.t)}<button type="button" class="nxb" data-for="fT">入力</button></div></div><div class="row"><label for="fM">メール便</label><div class="inw">${num('fM',r.m)}<button type="button" class="nxb" data-for="fM">入力</button></div></div>`;
   if(S.opt.gas)h+=`<div class="row" style="border-bottom:0"><label for="fG">ガソリン代</label>${num('fG',r.gas)}</div><div class="chips" id="gasP">${[1000,2000,4000].map(v=>`<button type="button" data-v="${v}" aria-pressed="${r.gas==v}">${v.toLocaleString('ja-JP')}円</button>`).join('')}</div>`;
   if(S.opt.dist)h+=`<div class="row"><label for="fD">走行距離 km</label>${num('fD',r.dist)}</div>`;
   if(S.opt.back)h+=`<div class="row"><label for="fB">持ち戻り</label>${num('fB',r.back)}</div>`;
@@ -387,7 +387,8 @@ function openDay(k,prefill){
  }else h+=`<button class="btn p" id="fOk">保存する</button>`;
  open(h);
  if(prefill)setTimeout(()=>{snap0='prefill'},0);
- if(k==TK&&$('fT')){const f=$('fT');f.focus({preventScroll:true});try{f.select()}catch(e){}}
+ if(k==TK&&$('fT')){const f=$('fT');f.focus({preventScroll:true});try{f.select()}catch(e){}
+  const h4=$('recH');const top=()=>{if(h4&&ov.classList.contains('on'))sh.scrollTop=h4.offsetTop-8};top();setTimeout(top,60);setTimeout(top,400)}
  let photos=(r.photos||[]).slice();
  if(!future&&r.pc&&!photos.length)idb.get(k).then(v=>{if(v&&!sh._ph&&$('ph')){photos=v.slice();drawPh()}}).catch(()=>{});
  const drawPh=()=>{const p=$('ph');if(!p)return;p.innerHTML=photos.map((s,i)=>`<img src="${s}" alt="写真${i+1}" data-i="${i}">`).join('')+(photos.length<3?'<label>＋ 追加<input type="file" accept="image/*" id="phIn"></label>':'');
